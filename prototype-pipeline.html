@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DI CRM — パイプライン分析</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+JP:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="_common.css">
+
+<style>
+.period-btn{font-family:'DM Mono',monospace;font-size:10px;padding:5px 12px;border-radius:5px;border:1px solid var(--border2);background:transparent;color:var(--muted2);cursor:pointer;transition:all 0.15s;}
+.period-btn.active{background:var(--blue-dim);border-color:var(--blue-border);color:var(--blue);}
+
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:22px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kpi-card.blue::before{background:var(--blue);}
+.kpi-card.green::before{background:var(--green);}
+.kpi-card.amber::before{background:var(--amber);}
+.kpi-card.red::before{background:var(--red);}
+.kpi-card.purple::before{background:var(--purple);}
+.kpi-label{font-size:9px;color:var(--muted2);letter-spacing:0.08em;font-family:'DM Mono',monospace;text-transform:uppercase;}
+.kpi-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;margin:5px 0 3px;}
+.kpi-sub{font-size:10px;}
+.kpi-sub.up{color:var(--green);}
+.kpi-sub.down{color:var(--red);}
+.kpi-sub.neutral{color:var(--muted2);}
+
+/* two col */
+.two-col{display:grid;grid-template-columns:1fr 360px;gap:14px;margin-bottom:14px;}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.panel-header{padding:12px 16px;border-bottom:1px solid var(--border);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;}
+.panel-sub{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;}
+.panel-body{padding:16px;}
+
+/* funnel */
+.funnel-wrap{display:flex;flex-direction:column;gap:6px;}
+.funnel-stage{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 14px;border-radius:8px;
+  border:1px solid var(--border);background:var(--surface2);
+  cursor:pointer;transition:all 0.15s;
+}
+.funnel-stage:hover{border-color:var(--border2);}
+.funnel-stage.selected{border-color:var(--blue-border);background:rgba(61,142,240,0.05);}
+.fs-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.fs-name{width:90px;font-size:12px;}
+.fs-bar-wrap{flex:1;height:8px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden;}
+.fs-bar-fill{height:100%;border-radius:4px;transition:width 0.5s ease;}
+.fs-count{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted2);min-width:28px;text-align:right;}
+.fs-amt{font-family:'DM Mono',monospace;font-size:11px;min-width:60px;text-align:right;}
+.fs-cvr{font-size:9px;font-family:'DM Mono',monospace;min-width:44px;text-align:right;}
+.cvr-up{color:var(--green);}
+.cvr-dn{color:var(--red);}
+
+/* win/lose analysis */
+.analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.analysis-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;}
+.ac-title{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:8px;}
+.reason-row{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.reason-label{font-size:11px;color:var(--text);flex:1;}
+.reason-bar-wrap{width:80px;height:4px;background:rgba(255,255,255,0.05);border-radius:2px;overflow:hidden;}
+.reason-bar-fill{height:100%;border-radius:2px;}
+.reason-pct{font-size:10px;font-family:'DM Mono',monospace;min-width:30px;text-align:right;}
+
+/* deal velocity */
+.velocity-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:12px;}
+.velocity-label{color:var(--muted2);min-width:80px;}
+.velocity-bar-wrap{flex:1;height:6px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;}
+.velocity-bar-fill{height:100%;border-radius:3px;background:var(--blue);}
+.velocity-val{font-family:'DM Mono',monospace;font-size:11px;min-width:36px;text-align:right;}
+
+/* forecast table */
+.forecast-table{width:100%;border-collapse:collapse;}
+.forecast-table th{font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);}
+.forecast-table td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px;vertical-align:middle;}
+.forecast-table tr:last-child td{border:none;}
+.forecast-table tr:hover td{background:rgba(255,255,255,0.015);}
+.prob-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:4px;font-size:10px;font-family:'DM Mono',monospace;}
+.prob-high{background:var(--green-dim);color:var(--green);border:1px solid rgba(46,204,138,0.2);}
+.prob-mid{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(240,169,61,0.2);}
+.prob-low{background:var(--surface3);color:var(--muted2);border:1px solid var(--border2);}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="logo-mark">DI</div>DI CRM</div>
+  <div class="sidebar-section">Main</div>
+  <a href="prototype-dashboard.html" class="nav-item"><span class="nav-icon">▦</span> ダッシュボード</a>
+  <a href="prototype-projects.html" class="nav-item"><span class="nav-icon">◈</span> 案件管理</a>
+  <a href="prototype-clients.html" class="nav-item"><span class="nav-icon">◉</span> クライアント</a>
+  <div class="sidebar-section">Reports</div>
+  <a href="prototype-report.html" class="nav-item"><span class="nav-icon">⊞</span> レポート生成</a>
+  <a href="prototype-library.html" class="nav-item"><span class="nav-icon">⊟</span> 提案書・資料</a>
+  <div class="sidebar-section">Analysis</div>
+  <a href="prototype-pipeline.html" class="nav-item active"><span class="nav-icon">📈</span> パイプライン分析</a>
+  <a href="prototype-team.html" class="nav-item"><span class="nav-icon">👥</span> 工数・稼働</a>
+  <div class="sidebar-section">Admin</div>
+  <a href="prototype-alerts.html" class="nav-item"><span class="nav-icon">🔔</span> 更新アラート</a>
+  <a href="prototype-index.html" class="nav-item"><span class="nav-icon">⊛</span> インデックス</a>
+  <div class="sidebar-bottom">
+    <div class="user-chip"><div class="user-avatar">山</div>
+      <div><div class="user-name">山田 拓也</div><div class="user-role">営業マネージャー</div></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title">商談パイプライン分析</div>
+    <div class="topbar-right">
+      <button class="period-btn active">Q1 2026</button>
+      <button class="period-btn">Q4 2025</button>
+      <button class="period-btn">年次</button>
+      <button class="btn btn-ghost">📤 エクスポート</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <div class="kpi-row">
+      <div class="kpi-card blue">
+        <div class="kpi-label">パイプライン総額</div>
+        <div class="kpi-val">¥43.0M</div>
+        <div class="kpi-sub up">↑ +¥8.4M 前期比</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">受注率</div>
+        <div class="kpi-val">38%</div>
+        <div class="kpi-sub up">↑ +4pt 前期比</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">平均商談期間</div>
+        <div class="kpi-val">42日</div>
+        <div class="kpi-sub down">↑ +6日 前期比</div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-label">受注予測（今期）</div>
+        <div class="kpi-val">¥16.3M</div>
+        <div class="kpi-sub neutral">確度加重平均</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-label">失注件数</div>
+        <div class="kpi-val">7件</div>
+        <div class="kpi-sub down">↑ +2件 前期比</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <!-- Funnel -->
+      <div class="panel">
+        <div class="panel-header">
+          ステージ別ファネル
+          <span class="panel-sub">件数 / 金額 / 転換率</span>
+        </div>
+        <div class="panel-body">
+          <div style="display:flex;align-items:center;gap:12px;padding:0 14px;margin-bottom:8px;">
+            <div style="width:90px;"></div>
+            <div style="flex:1;font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;">件数比率</div>
+            <div style="font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;min-width:28px;text-align:right;">件数</div>
+            <div style="font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;min-width:60px;text-align:right;">金額</div>
+            <div style="font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;min-width:44px;text-align:right;">転換率</div>
+          </div>
+          <div class="funnel-wrap">
+            <div class="funnel-stage selected" onclick="selectStage(this)">
+              <div class="fs-dot" style="background:#5A6478"></div>
+              <div class="fs-name">商談中</div>
+              <div class="fs-bar-wrap"><div class="fs-bar-fill" style="width:100%;background:#5A6478"></div></div>
+              <div class="fs-count">25件</div>
+              <div class="fs-amt">¥43.0M</div>
+              <div class="fs-cvr cvr-dn">—</div>
+            </div>
+            <div class="funnel-stage" onclick="selectStage(this)">
+              <div class="fs-dot" style="background:var(--blue)"></div>
+              <div class="fs-name">提案済み</div>
+              <div class="fs-bar-wrap"><div class="fs-bar-fill" style="width:60%;background:var(--blue)"></div></div>
+              <div class="fs-count">15件</div>
+              <div class="fs-amt">¥28.2M</div>
+              <div class="fs-cvr cvr-up">60%</div>
+            </div>
+            <div class="funnel-stage" onclick="selectStage(this)">
+              <div class="fs-dot" style="background:var(--amber)"></div>
+              <div class="fs-name">条件交渉中</div>
+              <div class="fs-bar-wrap"><div class="fs-bar-fill" style="width:36%;background:var(--amber)"></div></div>
+              <div class="fs-count">9件</div>
+              <div class="fs-amt">¥18.6M</div>
+              <div class="fs-cvr cvr-up">60%</div>
+            </div>
+            <div class="funnel-stage" onclick="selectStage(this)">
+              <div class="fs-dot" style="background:var(--green)"></div>
+              <div class="fs-name">受注</div>
+              <div class="fs-bar-wrap"><div class="fs-bar-fill" style="width:24%;background:var(--green)"></div></div>
+              <div class="fs-count">6件</div>
+              <div class="fs-amt">¥16.3M</div>
+              <div class="fs-cvr cvr-dn">67%</div>
+            </div>
+            <div class="funnel-stage" onclick="selectStage(this)">
+              <div class="fs-dot" style="background:var(--red)"></div>
+              <div class="fs-name">失注</div>
+              <div class="fs-bar-wrap"><div class="fs-bar-fill" style="width:28%;background:var(--red)"></div></div>
+              <div class="fs-count">7件</div>
+              <div class="fs-amt">—</div>
+              <div class="fs-cvr cvr-dn">—</div>
+            </div>
+          </div>
+          <!-- deal velocity -->
+          <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);">
+            <div style="font-family:'Syne',sans-serif;font-size:11px;font-weight:700;margin-bottom:12px;">ステージ滞留期間（平均日数）</div>
+            <div class="velocity-row">
+              <div class="velocity-label">商談→提案</div>
+              <div class="velocity-bar-wrap"><div class="velocity-bar-fill" style="width:48%"></div></div>
+              <div class="velocity-val">12日</div>
+            </div>
+            <div class="velocity-row">
+              <div class="velocity-label">提案→交渉</div>
+              <div class="velocity-bar-wrap"><div class="velocity-bar-fill" style="width:60%"></div></div>
+              <div class="velocity-val">15日</div>
+            </div>
+            <div class="velocity-row">
+              <div class="velocity-label">交渉→受注</div>
+              <div class="velocity-bar-wrap"><div class="velocity-bar-fill" style="width:60%;background:var(--amber)"></div></div>
+              <div class="velocity-val">15日</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Win / Lose 分析 -->
+      <div class="panel">
+        <div class="panel-header">勝因・敗因 分析</div>
+        <div class="panel-body">
+          <div class="analysis-grid">
+            <div class="analysis-card">
+              <div class="ac-title">受注の主因（n=6）</div>
+              <div class="reason-row">
+                <div class="reason-label">成果実績の提示</div>
+                <div class="reason-bar-wrap"><div class="reason-bar-fill" style="width:80%;background:var(--green)"></div></div>
+                <div class="reason-pct" style="color:var(--green);">83%</div>
+              </div>
+              <div class="reason-row">
+                <div class="reason-label">担当者の信頼</div>
+                <div class="reason-bar-wrap"><div class="reason-bar-fill" style="width:67%;background:var(--green)"></div></div>
+                <div class="reason-pct" style="color:var(--green);">67%</div>
+              </div>
+              <div class="reason-row">
+                <div class="reason-label">価格の合致</div>
+                <div class="reason-bar-wrap"><div class="reason-bar-fill" style="width:50%;background:var(--green)"></div></div>
+                <div class="reason-pct" style="color:var(--green);">50%</div>
+              </div>
+              <div class="reason-row">
+                <div class="reason-label">提案スピード</div>
+                <div class="reason-bar-wrap"><div class="reason-bar-fill" style="width:33%;background:var(--green)"></div></div>
+                <div class="reason-pct" style="color:var(--green);">33%</div>
+              </div>
+            </div>
+            <div class="analysis-card">
+              <div class="ac-title">失注の主因（n=7）</div>
+              <div class="reason-row">
+                <div class="reason-label">価格過多</div>
+                <div class="reason-bar-wrap"><div class="reason-bar-fill" style="width:71%;background:var(--red)"></div></div>
+                <div class="reason-pct" style="color:var(--red);">71%</div>
+              </div>
+              <div class="reason-row">
+                <div class="reason-label">競合に負けた</div>
+                <div class="reason-bar-wrap"><div class="reason-bar-fill" style="width:57%;background:var(--red)"></div></div>
+                <div class="reason-pct" style="color:var(--red);">57%</div>
+              </div>
+              <div class="reason-row">
+                <div class="reason-label">KPI未達成</div>
+                <div class="reason-bar-wrap"><div class="reason-bar-fill" style="width:43%;background:var(--red)"></div></div>
+                <div class="reason-pct" style="color:var(--red);">43%</div>
+              </div>
+              <div class="reason-row">
+                <div class="reason-label">担当者変更</div>
+                <div class="reason-bar-wrap"><div class="reason-bar-fill" style="width:29%;background:var(--amber)"></div></div>
+                <div class="reason-pct" style="color:var(--amber);">29%</div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:14px;padding:10px 12px;background:rgba(155,108,240,0.06);border:1px solid rgba(155,108,240,0.15);border-radius:7px;">
+            <div style="font-size:10px;color:var(--purple);font-weight:600;margin-bottom:4px;">🤖 示唆</div>
+            <div style="font-size:11px;color:var(--muted2);line-height:1.6;">失注の71%が「価格過多」。成果実績を先に見せた商談は受注率83%。<strong style="color:var(--text);">提案書に成果事例を冒頭配置</strong>することで転換率改善が見込める。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Forecast table -->
+    <div class="panel">
+      <div class="panel-header">
+        受注予測テーブル（確度加重）
+        <span class="panel-sub">合計予測 ¥16.3M</span>
+      </div>
+      <table class="forecast-table">
+        <thead>
+          <tr>
+            <th>案件名</th>
+            <th>クライアント</th>
+            <th>ステージ</th>
+            <th>金額</th>
+            <th>受注確度</th>
+            <th>加重額</th>
+            <th>クローズ予定</th>
+            <th>担当</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-weight:500;">SEO全体戦略（新規）</td>
+            <td style="font-size:11px;color:var(--muted2);">NTT東日本</td>
+            <td><span style="font-size:10px;color:var(--amber);font-family:'DM Mono',monospace;">条件交渉中</span></td>
+            <td style="font-family:'DM Mono',monospace;">¥3.6M</td>
+            <td><span class="prob-badge prob-high">80%</span></td>
+            <td style="font-family:'DM Mono',monospace;color:var(--green);">¥2.88M</td>
+            <td style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted2);">3/28</td>
+            <td style="font-size:11px;color:var(--muted2);">田中</td>
+          </tr>
+          <tr>
+            <td style="font-weight:500;">LPO改善提案</td>
+            <td style="font-size:11px;color:var(--muted2);">三井不動産</td>
+            <td><span style="font-size:10px;color:var(--amber);font-family:'DM Mono',monospace;">条件交渉中</span></td>
+            <td style="font-family:'DM Mono',monospace;">¥1.8M</td>
+            <td><span class="prob-badge prob-high">75%</span></td>
+            <td style="font-family:'DM Mono',monospace;color:var(--green);">¥1.35M</td>
+            <td style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted2);">4/5</td>
+            <td style="font-size:11px;color:var(--muted2);">高橋</td>
+          </tr>
+          <tr>
+            <td style="font-weight:500;">デジタル広告刷新</td>
+            <td style="font-size:11px;color:var(--muted2);">SBI証券</td>
+            <td><span style="font-size:10px;color:var(--blue);font-family:'DM Mono',monospace;">提案済み</span></td>
+            <td style="font-family:'DM Mono',monospace;">¥2.0M</td>
+            <td><span class="prob-badge prob-mid">50%</span></td>
+            <td style="font-family:'DM Mono',monospace;color:var(--amber);">¥1.00M</td>
+            <td style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted2);">4/15</td>
+            <td style="font-size:11px;color:var(--muted2);">鈴木</td>
+          </tr>
+          <tr>
+            <td style="font-weight:500;">コンテンツマーケ立案</td>
+            <td style="font-size:11px;color:var(--muted2);">第一生命</td>
+            <td><span style="font-size:10px;color:var(--blue);font-family:'DM Mono',monospace;">提案済み</span></td>
+            <td style="font-family:'DM Mono',monospace;">¥2.4M</td>
+            <td><span class="prob-badge prob-mid">45%</span></td>
+            <td style="font-family:'DM Mono',monospace;color:var(--amber);">¥1.08M</td>
+            <td style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted2);">4/20</td>
+            <td style="font-size:11px;color:var(--muted2);">佐藤</td>
+          </tr>
+          <tr>
+            <td style="font-weight:500;">インハウス支援（継続）</td>
+            <td style="font-size:11px;color:var(--muted2);">野村不動産</td>
+            <td><span style="font-size:10px;color:var(--green);font-family:'DM Mono',monospace;">受注</span></td>
+            <td style="font-family:'DM Mono',monospace;">¥1.8M</td>
+            <td><span class="prob-badge prob-high">100%</span></td>
+            <td style="font-family:'DM Mono',monospace;color:var(--green);">¥1.80M</td>
+            <td style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted2);">確定</td>
+            <td style="font-size:11px;color:var(--muted2);">田中</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</main>
+<script>
+function selectStage(el){document.querySelectorAll('.funnel-stage').forEach(s=>s.classList.remove('selected'));el.classList.add('selected');}
+document.querySelectorAll('.period-btn').forEach(b=>b.onclick=function(){document.querySelectorAll('.period-btn').forEach(x=>x.classList.remove('active'));this.classList.add('active');});
+</script>
+</body>
+</html>

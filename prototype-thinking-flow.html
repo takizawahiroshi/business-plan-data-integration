@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DI CRM — クライアント課題思考フロー</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;}
+body{background:#080C12;color:#E8EDF5;margin:0;font-family:'Noto Sans JP',sans-serif;overflow-x:hidden;}
+:root{
+  --blue:#3D8EF0;--green:#2ECC8A;--amber:#F0A93D;--red:#E85C5C;--purple:#9B6CF0;
+  --cyan:#2ECCE8;--teal:#2ECC8A;
+  --s0:#050810;--s1:#0F1520;--s2:#161E2E;--s3:#1C2638;
+  --bd:rgba(255,255,255,0.07);--bd2:rgba(255,255,255,0.13);
+  --mu:#4A5468;--mu2:#8A96AA;
+}
+
+/* ── TOPBAR ─────────────────────────── */
+.topbar{background:var(--s1);border-bottom:1px solid var(--bd);padding:0 20px;height:48px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100;}
+.logo{width:28px;height:28px;background:var(--purple);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;font-family:'Syne',sans-serif;flex-shrink:0;}
+.topbar-title{font-size:13px;font-weight:700;font-family:'Syne',sans-serif;}
+
+/* ── LAYOUT ─────────────────────────── */
+.layout{display:grid;grid-template-columns:260px 1fr 280px;height:calc(100vh - 48px);overflow:hidden;}
+
+/* ── LEFT PANEL ─────────────────────── */
+.left-panel{background:var(--s1);border-right:1px solid var(--bd);overflow-y:auto;padding:16px 12px;}
+.panel-title{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);padding:0 6px 8px;font-family:'DM Mono',monospace;}
+
+/* クライアント選択 */
+.client-card{padding:10px 12px;border-radius:9px;cursor:pointer;transition:all .15s;border:1px solid transparent;margin-bottom:4px;}
+.client-card:hover{background:rgba(255,255,255,.03);}
+.client-card.selected{background:rgba(155,108,240,.08);border-color:rgba(155,108,240,.2);}
+.client-name{font-size:12px;font-weight:600;margin-bottom:3px;}
+.client-meta{display:flex;align-items:center;gap:6px;}
+.risk-badge{font-size:9px;font-weight:700;padding:2px 6px;border-radius:99px;}
+.rb-alert{background:rgba(232,92,92,.1);color:var(--red);}
+.rb-warn{background:rgba(240,169,61,.1);color:var(--amber);}
+.rb-ok{background:rgba(46,204,138,.1);color:var(--green);}
+.client-days{font-size:9px;color:var(--mu);font-family:'DM Mono',monospace;}
+.client-score{font-size:9px;font-family:'DM Mono',monospace;color:var(--mu2);}
+
+/* ── MAIN PANEL ─────────────────────── */
+.main-panel{overflow-y:auto;background:var(--s0);}
+.main-inner{padding:20px 24px;max-width:680px;margin:0 auto;}
+
+/* 思考フロー ヘッダー */
+.flow-header{margin-bottom:20px;}
+.flow-title{font-size:18px;font-weight:800;font-family:'Syne',sans-serif;margin-bottom:4px;}
+.flow-client-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(155,108,240,.08);border:1px solid rgba(155,108,240,.2);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--purple);margin-bottom:12px;}
+.flow-desc{font-size:11px;color:var(--mu2);line-height:1.6;}
+
+/* ステップナビ */
+.step-nav{display:flex;gap:4px;margin-bottom:20px;flex-wrap:wrap;}
+.step-dot{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;border:1px solid var(--bd);color:var(--mu);font-family:'DM Mono',monospace;}
+.step-dot.active{background:var(--purple);border-color:var(--purple);color:#fff;}
+.step-dot.done{background:rgba(46,204,138,.1);border-color:rgba(46,204,138,.2);color:var(--green);}
+.step-dot:hover:not(.active){border-color:var(--bd2);color:var(--mu2);}
+
+/* ステップカード */
+.step-card{background:var(--s1);border:1px solid var(--bd);border-radius:14px;margin-bottom:16px;overflow:hidden;display:none;}
+.step-card.active{display:block;}
+.step-card-header{padding:16px 20px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;}
+.step-num{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;font-family:'Syne',sans-serif;flex-shrink:0;}
+.step-info{flex:1;}
+.step-phase{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-family:'DM Mono',monospace;margin-bottom:2px;}
+.step-title{font-size:14px;font-weight:700;font-family:'Syne',sans-serif;}
+.step-body{padding:16px 20px;}
+
+/* 現状データ表示 */
+.data-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.data-cell{background:var(--s2);border-radius:8px;padding:10px 12px;border:1px solid var(--bd);}
+.data-label{font-size:9px;font-weight:700;letter-spacing:.07em;color:var(--mu);text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:3px;}
+.data-val{font-size:16px;font-weight:800;font-family:'Syne',sans-serif;}
+.data-sub{font-size:9px;color:var(--mu2);}
+
+/* 問いのブロック */
+.question-block{background:rgba(155,108,240,.04);border:1px solid rgba(155,108,240,.12);border-radius:10px;padding:12px 14px;margin-bottom:10px;}
+.q-label{font-size:10px;font-weight:700;color:var(--purple);margin-bottom:6px;display:flex;align-items:center;gap:5px;}
+.q-text{font-size:11px;color:var(--mu2);line-height:1.5;margin-bottom:8px;}
+.q-inp{width:100%;background:var(--s3);border:1px solid var(--bd2);border-radius:7px;color:#E8EDF5;font-size:12px;padding:8px 11px;font-family:'Noto Sans JP',sans-serif;resize:vertical;min-height:56px;transition:border-color .15s;}
+.q-inp:focus{outline:none;border-color:var(--purple);}
+.q-inp.small{min-height:36px;resize:none;}
+.q-hint{font-size:9px;color:var(--mu);margin-top:4px;line-height:1.4;}
+
+/* チェックリスト */
+.check-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;}
+.check-opt{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;border:1px solid var(--bd);cursor:pointer;transition:all .15s;font-size:11px;}
+.check-opt:hover{border-color:var(--bd2);}
+.check-opt.selected{background:rgba(155,108,240,.06);border-color:rgba(155,108,240,.2);color:var(--purple);}
+.check-icon{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--bd2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;transition:all .15s;}
+.check-opt.selected .check-icon{background:var(--purple);border-color:var(--purple);color:#fff;}
+
+/* レベルセレクター */
+.level-row{display:flex;gap:6px;margin-top:6px;}
+.level-btn{flex:1;padding:7px 0;border-radius:7px;border:1px solid var(--bd);font-size:10px;font-weight:700;cursor:pointer;text-align:center;transition:all .15s;color:var(--mu);}
+.level-btn:hover{border-color:var(--bd2);}
+.level-btn.sel-red{background:rgba(232,92,92,.1);border-color:rgba(232,92,92,.3);color:var(--red);}
+.level-btn.sel-amber{background:rgba(240,169,61,.1);border-color:rgba(240,169,61,.3);color:var(--amber);}
+.level-btn.sel-green{background:rgba(46,204,138,.1);border-color:rgba(46,204,138,.3);color:var(--green);}
+
+/* ナビボタン */
+.nav-row{display:flex;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--bd);}
+.btn{padding:9px 20px;border-radius:8px;font-size:12px;font-weight:700;border:none;cursor:pointer;transition:all .2s;font-family:'Syne',sans-serif;}
+.btn-primary{background:var(--purple);color:#fff;}
+.btn-primary:hover{background:#8358e0;transform:translateY(-1px);}
+.btn-secondary{background:rgba(255,255,255,.05);color:var(--mu2);border:1px solid var(--bd);}
+.btn-secondary:hover{background:rgba(255,255,255,.09);}
+.btn-danger{background:rgba(61,142,240,.1);color:var(--blue);border:1px solid rgba(61,142,240,.2);}
+
+/* AI生成ボタン */
+.ai-gen-btn{display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:8px;border:1px solid rgba(155,108,240,.25);background:rgba(155,108,240,.06);color:var(--purple);font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;margin-top:10px;}
+.ai-gen-btn:hover{background:rgba(155,108,240,.1);}
+.ai-spinner{width:12px;height:12px;border:2px solid rgba(155,108,240,.2);border-top-color:var(--purple);border-radius:50%;animation:spin .7s linear infinite;display:none;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ── RIGHT PANEL ─────────────────────── */
+.right-panel{background:var(--s1);border-left:1px solid var(--bd);overflow-y:auto;padding:16px 14px;}
+
+/* 思考マップ（ミニ） */
+.mini-map{margin-bottom:16px;}
+.map-node{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;border:1px solid transparent;margin-bottom:4px;cursor:pointer;transition:all .15s;}
+.map-node:hover{background:rgba(255,255,255,.02);}
+.map-node.active{background:rgba(155,108,240,.06);border-color:rgba(155,108,240,.15);}
+.map-node.done{background:rgba(46,204,138,.04);border-color:rgba(46,204,138,.12);}
+.node-num{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;font-family:'DM Mono',monospace;}
+.node-label{font-size:10px;font-weight:600;flex:1;}
+.node-check{font-size:10px;color:var(--green);}
+
+/* 出力プレビュー */
+.output-section{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:10px;}
+.output-title{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-family:'DM Mono',monospace;margin-bottom:8px;}
+.output-content{font-size:11px;color:var(--mu2);line-height:1.6;}
+.output-content.filled{color:#E8EDF5;}
+.action-item{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd);font-size:11px;}
+.action-item:last-child{border-bottom:none;}
+.action-who{font-size:9px;background:rgba(61,142,240,.1);color:var(--blue);border-radius:4px;padding:1px 6px;font-weight:700;white-space:nowrap;font-family:'DM Mono',monospace;height:fit-content;}
+.action-when{font-size:9px;color:var(--mu);font-family:'DM Mono',monospace;white-space:nowrap;}
+
+.export-btn{width:100%;padding:9px;border-radius:8px;background:var(--purple);border:none;color:#fff;font-size:11px;font-weight:700;cursor:pointer;transition:all .2s;font-family:'Syne',sans-serif;margin-top:10px;}
+.export-btn:hover{background:#8358e0;}
+.export-btn:disabled{background:var(--mu);cursor:not-allowed;}
+
+/* Progress */
+.progress-section{margin-bottom:14px;}
+.progress-label{font-size:9px;color:var(--mu);font-family:'DM Mono',monospace;margin-bottom:4px;display:flex;justify-content:space-between;}
+.progress-rail{height:4px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--blue));border-radius:2px;transition:width .4s;}
+
+/* ケーススタディ */
+.case-card{background:var(--s3);border-radius:8px;padding:10px 12px;margin-bottom:6px;border:1px solid var(--bd);}
+.case-tag{font-size:9px;font-weight:700;color:var(--green);margin-bottom:3px;}
+.case-text{font-size:10px;color:var(--mu2);line-height:1.5;}
+
+/* empty state */
+.empty-state{text-align:center;padding:40px 20px;color:var(--mu);}
+.empty-icon{font-size:32px;margin-bottom:8px;}
+.empty-text{font-size:12px;line-height:1.6;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">DI</div>
+  <div class="topbar-title">クライアント課題 思考フロー</div>
+  <span style="font-size:9px;background:rgba(155,108,240,.1);color:var(--purple);border:1px solid rgba(155,108,240,.2);border-radius:5px;padding:2px 7px;font-family:'DM Mono',monospace;font-weight:700;">目的ドリブン思考</span>
+  <div style="font-size:10px;color:var(--mu);margin-left:4px;">現状把握→ギャップ→問題→判断→行動→予測→学習</div>
+  <a href="prototype-index.html" style="font-size:11px;color:var(--mu2);text-decoration:none;margin-left:auto;padding:5px 10px;border:1px solid var(--bd);border-radius:7px;">← Index</a>
+</div>
+
+<div class="layout">
+
+  <!-- ① 左パネル：クライアント選択 -->
+  <div class="left-panel">
+    <div class="panel-title">クライアントを選択</div>
+    <div id="client-list">
+      <!-- 動的生成 -->
+    </div>
+    <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--bd);">
+      <div class="panel-title">表示順</div>
+      <select id="sort-select" onchange="sortClients()" style="width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:6px;color:#E8EDF5;font-size:11px;padding:6px 8px;">
+        <option value="risk">リスクスコア（高→低）</option>
+        <option value="days">残日数（近順）</option>
+        <option value="name">名前順</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ② 中央パネル：思考フロー -->
+  <div class="main-panel">
+    <div class="main-inner">
+
+      <!-- 未選択 -->
+      <div id="no-selection" class="empty-state">
+        <div class="empty-icon">🎯</div>
+        <div class="empty-text">
+          左のリストからクライアントを選択して<br>
+          8ステップの思考フローを始めてください
+        </div>
+      </div>
+
+      <!-- 選択後 -->
+      <div id="flow-area" style="display:none;">
+        <div class="flow-header">
+          <div class="flow-client-badge" id="flow-client-name">— クライアント未選択 —</div>
+          <div class="flow-title">課題解決 思考フロー</div>
+          <div class="flow-desc">
+            8つの問いに答えながら対応プランを構造化します。<br>
+            各ステップの回答は自動保存されます。「プラン生成」で action_log 用の文書を出力できます。
+          </div>
+        </div>
+
+        <!-- ステップナビ -->
+        <div class="step-nav" id="step-nav">
+          <!-- 動的生成 -->
+        </div>
+
+        <!-- ── STEP 1: 現状把握（目的を定める） ── -->
+        <div class="step-card active" id="step-1">
+          <div class="step-card-header">
+            <div class="step-num" style="background:rgba(61,142,240,.12);color:var(--blue);">1</div>
+            <div class="step-info">
+              <div class="step-phase">Why — 目的を定める</div>
+              <div class="step-title">現状把握：このクライアントの「今」を数字で見る</div>
+            </div>
+          </div>
+          <div class="step-body">
+            <div class="data-grid" id="s1-data">
+              <!-- 動的 -->
+            </div>
+            <div class="question-block">
+              <div class="q-label">🔍 前提を押さえる</div>
+              <div class="q-text">このクライアントの上位目的（なぜ自社と契約しているか）は何か？</div>
+              <textarea class="q-inp" id="q1-1" placeholder="例: EC事業の新規顧客獲得をオーガニック検索で加速したい。競合他社と差をつけるためSEOに投資している。" oninput="autoSave()"></textarea>
+            </div>
+            <div class="question-block">
+              <div class="q-label">📍 自分たちの役割</div>
+              <div class="q-text">私たちが提供している本質的な価値は何か？（機能ではなく、クライアントの事業にとっての意味）</div>
+              <textarea class="q-inp small" id="q1-2" placeholder="例: 月間10万PVの集客チャネル構築 → 広告費ゼロで毎月〇件の問合せを創出" oninput="autoSave()"></textarea>
+            </div>
+          </div>
+          <div style="padding:0 20px 16px;">
+            <div class="nav-row" style="border-top:none;padding-top:0;margin-top:0;">
+              <button class="btn btn-primary" onclick="goStep(2)">次へ →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── STEP 2: ギャップ（目標設定） ── -->
+        <div class="step-card" id="step-2">
+          <div class="step-card-header">
+            <div class="step-num" style="background:rgba(240,169,61,.12);color:var(--amber);">2</div>
+            <div class="step-info">
+              <div class="step-phase">What — 目標を設定する</div>
+              <div class="step-title">ギャップ：目標と現状の乖離を定量化する</div>
+            </div>
+          </div>
+          <div class="step-body">
+            <div class="question-block">
+              <div class="q-label">📊 KGI（最終目標）のギャップ</div>
+              <div class="q-text">クライアントのビジネス上のゴールに対して、現状はどれくらい達成できているか？</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px;">
+                <div>
+                  <div style="font-size:9px;color:var(--mu);margin-bottom:4px;">目標（月次）</div>
+                  <input class="q-inp small" id="q2-target" placeholder="例: CV 50件" oninput="autoSave()">
+                </div>
+                <div>
+                  <div style="font-size:9px;color:var(--mu);margin-bottom:4px;">実績（直近月）</div>
+                  <input class="q-inp small" id="q2-actual" placeholder="例: CV 32件" oninput="autoSave()">
+                </div>
+                <div>
+                  <div style="font-size:9px;color:var(--mu);margin-bottom:4px;">ギャップ率</div>
+                  <div class="q-inp small" id="q2-gap" style="background:var(--s2);color:var(--red);font-family:'DM Mono',monospace;pointer-events:none;">—</div>
+                </div>
+              </div>
+            </div>
+            <div class="question-block">
+              <div class="q-label">🎯 SMART チェック（今の目標は適切か）</div>
+              <div class="q-text">設定しているKPIはSMARTを満たしているか？</div>
+              <div class="check-grid">
+                <div class="check-opt" onclick="toggleCheck(this)" data-id="s2c1"><div class="check-icon"></div>S: 具体的か</div>
+                <div class="check-opt" onclick="toggleCheck(this)" data-id="s2c2"><div class="check-icon"></div>M: 計測できるか</div>
+                <div class="check-opt" onclick="toggleCheck(this)" data-id="s2c3"><div class="check-icon"></div>A: 達成可能か</div>
+                <div class="check-opt" onclick="toggleCheck(this)" data-id="s2c4"><div class="check-icon"></div>R: 目的と整合しているか</div>
+                <div class="check-opt" onclick="toggleCheck(this)" data-id="s2c5"><div class="check-icon"></div>T: 期限は明確か</div>
+                <div class="check-opt" onclick="toggleCheck(this)" data-id="s2c6"><div class="check-icon"></div>小目標に分解済みか</div>
+              </div>
+            </div>
+            <div class="question-block">
+              <div class="q-label">⚠️ 未達の主因（仮説）</div>
+              <textarea class="q-inp" id="q2-cause" placeholder="例: キーワード順位は改善しているが、LPのCV率が低い。訴求メッセージがターゲットとズレている可能性。" oninput="autoSave()"></textarea>
+            </div>
+          </div>
+          <div style="padding:0 20px 16px;">
+            <div class="nav-row" style="border-top:none;padding-top:0;margin-top:0;">
+              <button class="btn btn-secondary" onclick="goStep(1)">← 戻る</button>
+              <button class="btn btn-primary" onclick="goStep(3)">次へ →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── STEP 3: 手段（問題の深掘り） ── -->
+        <div class="step-card" id="step-3">
+          <div class="step-card-header">
+            <div class="step-num" style="background:rgba(232,92,92,.12);color:var(--red);">3</div>
+            <div class="step-info">
+              <div class="step-phase">Step 5 — 解くべき問題を認知する</div>
+              <div class="step-title">問題の特定：「正しい問題」を見極める</div>
+            </div>
+          </div>
+          <div class="step-body">
+            <div class="question-block">
+              <div class="q-label">🎯 正しい問題を見極める</div>
+              <div class="q-text">目標へのインパクトが最も大きい問題は何か？（事象ではなく、その背後にある構造的な問題）</div>
+              <textarea class="q-inp" id="q3-problem" placeholder="例:&#10;事象: CV数が目標の64%&#10;構造的問題: LP到達ユーザーのうち、検討度の低いユーザーの比率が高い。そもそもSEOで集めているキーワードがCVに直結しない情報収集系に偏っている。" oninput="autoSave()"></textarea>
+            </div>
+            <div class="question-block">
+              <div class="q-label">🔬 原因の深掘り（なぜ）</div>
+              <div class="q-text">発生しているのはなぜか？因果関係の構造は？</div>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+                <input class="q-inp small" id="q3-why1" placeholder="Why 1: なぜCVしないか →" oninput="autoSave()">
+                <input class="q-inp small" id="q3-why2" placeholder="Why 2: なぜそうなっているか →" oninput="autoSave()">
+                <input class="q-inp small" id="q3-why3" placeholder="Why 3: 根本原因は →" oninput="autoSave()">
+              </div>
+            </div>
+            <div class="question-block">
+              <div class="q-label">✅ 実際に解決できるか</div>
+              <div class="q-text">このプロジェクトスコープで解決可能な問題か？解決できない場合、何をスコープに入れ直すか？</div>
+              <div class="level-row">
+                <div class="level-btn" onclick="selectLevel(this,'s3-feasible','high')" style="color:var(--green);">解決可能</div>
+                <div class="level-btn" onclick="selectLevel(this,'s3-feasible','mid')" style="color:var(--amber);">部分的に可能</div>
+                <div class="level-btn" onclick="selectLevel(this,'s3-feasible','low')" style="color:var(--red);">スコープ外</div>
+              </div>
+              <textarea class="q-inp" id="q3-scope" placeholder="スコープの調整案（必要な場合）" style="margin-top:8px;" oninput="autoSave()"></textarea>
+            </div>
+          </div>
+          <div style="padding:0 20px 16px;">
+            <div class="nav-row" style="border-top:none;padding-top:0;margin-top:0;">
+              <button class="btn btn-secondary" onclick="goStep(2)">← 戻る</button>
+              <button class="btn btn-primary" onclick="goStep(4)">次へ →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── STEP 4: 判断（やること/やらないこと） ── -->
+        <div class="step-card" id="step-4">
+          <div class="step-card-header">
+            <div class="step-num" style="background:rgba(46,204,138,.12);color:var(--green);">4</div>
+            <div class="step-info">
+              <div class="step-phase">Step 6 — やること/やらないことを判断する</div>
+              <div class="step-title">判断：対策と優先順位を決める</div>
+            </div>
+          </div>
+          <div class="step-body">
+            <div class="question-block">
+              <div class="q-label">🗂️ 対策オプション（3案まで）</div>
+              <div class="q-text">どのような対策案があるか。判断軸（効果・工数・速度）でランク付けする</div>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+                <div style="display:grid;grid-template-columns:1fr 60px 60px;gap:6px;font-size:9px;color:var(--mu);padding:0 2px;">
+                  <div>対策内容</div><div>効果</div><div>工数</div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 60px 60px;gap:6px;">
+                  <input class="q-inp small" id="q4-a1" placeholder="案1:" oninput="autoSave()">
+                  <select class="q-inp small" id="q4-a1e" onchange="autoSave()"><option value="">効果</option><option>高</option><option>中</option><option>低</option></select>
+                  <select class="q-inp small" id="q4-a1w" onchange="autoSave()"><option value="">工数</option><option>大</option><option>中</option><option>小</option></select>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 60px 60px;gap:6px;">
+                  <input class="q-inp small" id="q4-a2" placeholder="案2:" oninput="autoSave()">
+                  <select class="q-inp small" id="q4-a2e" onchange="autoSave()"><option value="">効果</option><option>高</option><option>中</option><option>低</option></select>
+                  <select class="q-inp small" id="q4-a2w" onchange="autoSave()"><option value="">工数</option><option>大</option><option>中</option><option>小</option></select>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 60px 60px;gap:6px;">
+                  <input class="q-inp small" id="q4-a3" placeholder="案3:" oninput="autoSave()">
+                  <select class="q-inp small" id="q4-a3e" onchange="autoSave()"><option value="">効果</option><option>高</option><option>中</option><option>低</option></select>
+                  <select class="q-inp small" id="q4-a3w" onchange="autoSave()"><option value="">工数</option><option>大</option><option>中</option><option>小</option></select>
+                </div>
+              </div>
+            </div>
+            <div class="question-block">
+              <div class="q-label">🚫 やらないことを決める</div>
+              <div class="q-text">今回明示的にスコープから外す施策は何か？（「後でやる」ではなく判断として記録する）</div>
+              <textarea class="q-inp small" id="q4-notdo" placeholder="例: SNS広告の新規出稿（効果測定期間が必要なため今期は対象外）" oninput="autoSave()"></textarea>
+            </div>
+            <div class="question-block">
+              <div class="q-label">✅ 実行策を一つ選ぶ</div>
+              <div class="q-text">上記の中で「今週実行に移す」最優先策を一つ明記する</div>
+              <textarea class="q-inp small" id="q4-priority" placeholder="例: LPのファーストビュー訴求文の刷新（CV率を現状1.2%→2.0%に引き上げる）" oninput="autoSave()"></textarea>
+            </div>
+          </div>
+          <div style="padding:0 20px 16px;">
+            <div class="nav-row" style="border-top:none;padding-top:0;margin-top:0;">
+              <button class="btn btn-secondary" onclick="goStep(3)">← 戻る</button>
+              <button class="btn btn-primary" onclick="goStep(5)">次へ →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── STEP 5: 行動（実行計画） ── -->
+        <div class="step-card" id="step-5">
+          <div class="step-card-header">
+            <div class="step-num" style="background:rgba(46,204,138,.12);color:var(--teal);">5</div>
+            <div class="step-info">
+              <div class="step-phase">Step 7 — 行動に落とし込む</div>
+              <div class="step-title">行動：誰が・何を・いつまでに</div>
+            </div>
+          </div>
+          <div class="step-body">
+            <div class="question-block">
+              <div class="q-label">📋 アクション洗い出し（今週→来週→今月）</div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+                <div>
+                  <div style="font-size:9px;color:var(--mu);margin-bottom:4px;font-family:'DM Mono',monospace;">TODAY — 今日やること</div>
+                  <div style="display:grid;grid-template-columns:1fr 80px 90px;gap:6px;">
+                    <input class="q-inp small" id="q5-t1" placeholder="アクション" oninput="autoSave()">
+                    <input class="q-inp small" id="q5-t1w" placeholder="担当者" oninput="autoSave()">
+                    <input class="q-inp small" id="q5-t1d" type="date" oninput="autoSave()">
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:9px;color:var(--mu);margin-bottom:4px;font-family:'DM Mono',monospace;">NEXT — 来週やること</div>
+                  <div style="display:grid;grid-template-columns:1fr 80px 90px;gap:6px;">
+                    <input class="q-inp small" id="q5-n1" placeholder="アクション" oninput="autoSave()">
+                    <input class="q-inp small" id="q5-n1w" placeholder="担当者" oninput="autoSave()">
+                    <input class="q-inp small" id="q5-n1d" type="date" oninput="autoSave()">
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:9px;color:var(--mu);margin-bottom:4px;font-family:'DM Mono',monospace;">CHECK — 確認（KPI計測）</div>
+                  <div style="display:grid;grid-template-columns:1fr 80px 90px;gap:6px;">
+                    <input class="q-inp small" id="q5-c1" placeholder="何をどう測るか" oninput="autoSave()">
+                    <input class="q-inp small" id="q5-c1w" placeholder="担当者" oninput="autoSave()">
+                    <input class="q-inp small" id="q5-c1d" type="date" oninput="autoSave()">
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="question-block">
+              <div class="q-label">🚦 アクションは実行者にとってアクショナブルか</div>
+              <div class="q-text">上記アクションは担当者が「今日から始められる」粒度になっているか？</div>
+              <div class="level-row">
+                <div class="level-btn sel-green" onclick="selectLevel(this,'s5-action','high')">はい</div>
+                <div class="level-btn" onclick="selectLevel(this,'s5-action','mid')" style="color:var(--amber);">要分解</div>
+                <div class="level-btn" onclick="selectLevel(this,'s5-action','low')" style="color:var(--red);">まだ粗い</div>
+              </div>
+            </div>
+          </div>
+          <div style="padding:0 20px 16px;">
+            <div class="nav-row" style="border-top:none;padding-top:0;margin-top:0;">
+              <button class="btn btn-secondary" onclick="goStep(4)">← 戻る</button>
+              <button class="btn btn-primary" onclick="goStep(6)">次へ →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── STEP 6: 予測（リスク先読み） ── -->
+        <div class="step-card" id="step-6">
+          <div class="step-card-header">
+            <div class="step-num" style="background:rgba(232,92,92,.12);color:var(--red);">6</div>
+            <div class="step-info">
+              <div class="step-phase">Step 4 — 将来のリスクを予測する</div>
+              <div class="step-title">予測：このままだと何が起きるか</div>
+            </div>
+          </div>
+          <div class="step-body">
+            <div class="question-block">
+              <div class="q-label">🔮 リスクを先読みする</div>
+              <div class="q-text">施策を実行しなかった場合、1ヶ月後・3ヶ月後に何が起きるか？</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+                <div>
+                  <div style="font-size:9px;color:var(--mu);margin-bottom:4px;">1ヶ月後（放置した場合）</div>
+                  <textarea class="q-inp" id="q6-1m" style="min-height:70px;" placeholder="例: KPI未達が3ヶ月連続→クライアントから見直し要求が来る" oninput="autoSave()"></textarea>
+                </div>
+                <div>
+                  <div style="font-size:9px;color:var(--mu);margin-bottom:4px;">3ヶ月後（放置した場合）</div>
+                  <textarea class="q-inp" id="q6-3m" style="min-height:70px;" placeholder="例: 契約更新拒否→売上-240万円/年" oninput="autoSave()"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="question-block">
+              <div class="q-label">⚡ リスクを評価する</div>
+              <div class="q-text">最も優先して対処すべきリスクは何か？どうリスクを受け容れるか（軽減・回避・移転）？</div>
+              <textarea class="q-inp small" id="q6-top-risk" placeholder="例: 契約更新拒否リスクが最大。軽減策: 今月中に成果レポートと改善プランをセットで提出し、更新交渉の主導権を取る。" oninput="autoSave()"></textarea>
+            </div>
+            <div class="question-block">
+              <div class="q-label">🔢 更新確率（主観スコア）</div>
+              <div class="q-text">現時点での更新確率を0〜100で入力する</div>
+              <div style="display:flex;align-items:center;gap:12px;margin-top:6px;">
+                <input type="range" id="q6-prob" min="0" max="100" value="50" oninput="updateProb()" style="flex:1;">
+                <div id="q6-prob-display" style="font-size:20px;font-weight:800;color:var(--amber);font-family:'DM Mono',monospace;min-width:48px;">50%</div>
+              </div>
+            </div>
+          </div>
+          <div style="padding:0 20px 16px;">
+            <div class="nav-row" style="border-top:none;padding-top:0;margin-top:0;">
+              <button class="btn btn-secondary" onclick="goStep(5)">← 戻る</button>
+              <button class="btn btn-primary" onclick="goStep(7)">次へ →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── STEP 7: 手段（施策の実行） ── -->
+        <div class="step-card" id="step-7">
+          <div class="step-card-header">
+            <div class="step-num" style="background:rgba(61,142,240,.12);color:var(--blue);">7</div>
+            <div class="step-info">
+              <div class="step-phase">How — 手段を講じる</div>
+              <div class="step-title">手段：イネイブラーと制約を確認する</div>
+            </div>
+          </div>
+          <div class="step-body">
+            <div class="question-block">
+              <div class="q-label">🔧 イネイブラー（成功を可能にするもの）</div>
+              <div class="q-text">目的・目標の達成を可能にする要素は何か？（社内リソース・技術・パートナー・データ）</div>
+              <textarea class="q-inp small" id="q7-enabler" placeholder="例: GA4の行動分析データが取れている / LP改修の社内エンジニアリソースがある / 競合のLP事例を複数リサーチ済み" oninput="autoSave()"></textarea>
+            </div>
+            <div class="question-block">
+              <div class="q-label">🚧 制約（障害になりうるもの）</div>
+              <textarea class="q-inp small" id="q7-constraint" placeholder="例: クライアントのデザイン承認に最低2週間かかる / A/Bテストツールが未導入 / 担当PMのキャパが80%超え" oninput="autoSave()"></textarea>
+            </div>
+            <div class="question-block">
+              <div class="q-label">📤 クライアントへの伝え方</div>
+              <div class="q-text">この問題と対策をクライアントにどう伝えるか（誠実さと自信の両立）</div>
+              <textarea class="q-inp" id="q7-message" placeholder="例: 「先月のCV数は目標を下回りましたが、原因特定ができており、来月末までに○%改善できる見通しです。具体的な施策として...」" oninput="autoSave()"></textarea>
+            </div>
+          </div>
+          <div style="padding:0 20px 16px;">
+            <div class="nav-row" style="border-top:none;padding-top:0;margin-top:0;">
+              <button class="btn btn-secondary" onclick="goStep(6)">← 戻る</button>
+              <button class="btn btn-primary" onclick="goStep(8)">次へ →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── STEP 8: 学習（既知から未知へ） ── -->
+        <div class="step-card" id="step-8">
+          <div class="step-card-header">
+            <div class="step-num" style="background:rgba(155,108,240,.12);color:var(--purple);">8</div>
+            <div class="step-info">
+              <div class="step-phase">Step 8 — 学習で既知から未知を知る</div>
+              <div class="step-title">学習：過去の事例から横展開する</div>
+            </div>
+          </div>
+          <div class="step-body">
+            <div class="question-block">
+              <div class="q-label">♻️ レバレッジ：既知の知識を活かせないか</div>
+              <div class="q-text">過去の似た課題で成功した事例は？そこから今回に転用できるものは？</div>
+              <textarea class="q-inp" id="q8-leverage" placeholder="例: 昨年の野村不動産案件でもCV率が低い時期があった。LPのCTAボタン文言を変えるだけで+0.8%改善した事例がある。今回も同様のA/Bテストを提案できる。" oninput="autoSave()"></textarea>
+            </div>
+            <div class="question-block">
+              <div class="q-label">🔄 横展開：他のクライアントにも適用できるか</div>
+              <div class="q-text">今回の解決策・学びを共通目的ベースで他クライアントに転用できるか？</div>
+              <div class="check-grid">
+                <div class="check-opt" onclick="toggleCheck(this)"><div class="check-icon"></div>同業他社に横展開可能</div>
+                <div class="check-opt" onclick="toggleCheck(this)"><div class="check-icon"></div>施策テンプレート化できる</div>
+                <div class="check-opt" onclick="toggleCheck(this)"><div class="check-icon"></div>社内ナレッジに記録すべき</div>
+                <div class="check-opt" onclick="toggleCheck(this)"><div class="check-icon"></div>提案書の事例として使える</div>
+              </div>
+            </div>
+            <div class="question-block">
+              <div class="q-label">📝 今回の思考から得た「知りたいこと」</div>
+              <div class="q-text">このフローを通じて見えてきた、まだ検証できていない問いは何か？（次回以降に持ち越す問い）</div>
+              <textarea class="q-inp small" id="q8-next-q" placeholder="例: LP改修の効果がどの程度持続するか？1ヶ月後に再計測する。" oninput="autoSave()"></textarea>
+            </div>
+
+            <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--bd);">
+              <div style="font-size:11px;color:var(--mu2);margin-bottom:10px;">全8ステップが完了しました。対応プランを生成します。</div>
+              <button class="btn btn-primary" onclick="generatePlan()" style="background:linear-gradient(135deg,var(--purple),var(--blue));width:100%;padding:12px;">
+                🚀 対応プランを生成する
+              </button>
+            </div>
+          </div>
+          <div style="padding:0 20px 16px;">
+            <div class="nav-row" style="border-top:none;padding-top:0;margin-top:0;">
+              <button class="btn btn-secondary" onclick="goStep(7)">← 戻る</button>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /flow-area -->
+    </div>
+  </div>
+
+  <!-- ③ 右パネル：思考マップ＋出力 -->
+  <div class="right-panel">
+
+    <!-- 進捗 -->
+    <div class="progress-section">
+      <div class="progress-label">
+        <span>思考フロー進捗</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-rail"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+
+    <!-- ミニ思考マップ -->
+    <div class="panel-title">思考の地図</div>
+    <div class="mini-map" id="mini-map">
+      <!-- 動的生成 -->
+    </div>
+
+    <!-- 出力プレビュー -->
+    <div style="margin-top:14px;border-top:1px solid var(--bd);padding-top:14px;">
+      <div class="panel-title">対応プレビュー</div>
+      <div class="output-section">
+        <div class="output-title">特定した問題</div>
+        <div class="output-content" id="out-problem">回答を入力すると自動更新されます</div>
+      </div>
+      <div class="output-section">
+        <div class="output-title">実行アクション（今日→来週）</div>
+        <div id="out-actions">
+          <div class="output-content">アクションを入力してください</div>
+        </div>
+      </div>
+      <div class="output-section">
+        <div class="output-title">更新確率（主観）</div>
+        <div class="output-content filled" id="out-prob" style="font-size:20px;font-weight:800;font-family:'DM Mono',monospace;color:var(--amber);">—</div>
+      </div>
+      <button class="export-btn" id="export-btn" onclick="exportPlan()" disabled>📄 プランをコピー</button>
+    </div>
+
+    <!-- ケーススタディ -->
+    <div style="margin-top:14px;border-top:1px solid var(--bd);padding-top:14px;">
+      <div class="panel-title">過去の成功事例</div>
+      <div class="case-card">
+        <div class="case-tag">✓ 野村不動産 — 2025年9月</div>
+        <div class="case-text">KPI達成率68%→LPのCTA文言を「無料相談」→「5分で資料請求」に変更→CV率1.2%→2.1%→翌月から目標超え</div>
+      </div>
+      <div class="case-card">
+        <div class="case-tag">✓ NTT東日本 — 2025年6月</div>
+        <div class="case-text">SEO記事のキーワード設計を「情報収集型」→「比較検討型」に絞り込み→オーガニッククリック数-20%だがCV数+35%</div>
+      </div>
+      <div class="case-card">
+        <div class="case-tag">✓ SBI証券 — 2025年3月</div>
+        <div class="case-text">広告とSEOで重複集客していたキーワードを整理→広告費15%削減＋SEO順位が上昇（Googleの広告品質スコア改善）</div>
+      </div>
+    </div>
+
+  </div><!-- /right-panel -->
+
+</div>
+
+<script>
+// ── データ ────────────────────────────────────────────
+var CLIENTS = [
+  {id:'c1',name:'三菱UFJフィナンシャル',risk_level:'要対応',risk_score:80,days_remaining:28,monthly_amount:3200000,achievement_rate:0.64,pm:'田中 太郎',industry:'金融'},
+  {id:'c2',name:'NTT東日本',           risk_level:'要対応',risk_score:60,days_remaining:14,monthly_amount:2800000,achievement_rate:0.72,pm:'佐藤 花子',industry:'IT/EC'},
+  {id:'c5',name:'SBI証券',             risk_level:'要注意',risk_score:40,days_remaining:25,monthly_amount:2000000,achievement_rate:0.61,pm:'田中 太郎',industry:'金融'},
+  {id:'c4',name:'ソニーネットワーク',   risk_level:'要注意',risk_score:20,days_remaining:74,monthly_amount:2400000,achievement_rate:0.78,pm:'高橋 二郎',industry:'IT/EC'},
+  {id:'c3',name:'野村不動産',           risk_level:'正常',  risk_score:0, days_remaining:62,monthly_amount:1800000,achievement_rate:0.90,pm:'鈴木 一郎',industry:'不動産'},
+  {id:'c6',name:'アットホーム',         risk_level:'正常',  risk_score:0, days_remaining:571,monthly_amount:1200000,achievement_rate:0.93,pm:'山田 三郎',industry:'不動産'},
+];
+
+var STEPS = [
+  {label:'現状把握',phase:'Why',color:'var(--blue)'},
+  {label:'ギャップ', phase:'What',color:'var(--amber)'},
+  {label:'問題特定',phase:'Step5',color:'var(--red)'},
+  {label:'判断',    phase:'Step6',color:'var(--green)'},
+  {label:'行動',    phase:'Step7',color:'var(--teal)'},
+  {label:'予測',    phase:'Step4',color:'var(--red)'},
+  {label:'手段',    phase:'How', color:'var(--blue)'},
+  {label:'学習',    phase:'Step8',color:'var(--purple)'},
+];
+
+var currentClient = null;
+var currentStep = 1;
+var STORE_KEY = 'di_crm_thinking_flow';
+var state = {};
+
+function getState() {
+  if (!currentClient) return {};
+  try { return JSON.parse(localStorage.getItem(STORE_KEY + '_' + currentClient.id) || '{}'); } catch(e) { return {}; }
+}
+function saveState() {
+  if (!currentClient) return;
+  try { localStorage.setItem(STORE_KEY + '_' + currentClient.id, JSON.stringify(state)); } catch(e) {}
+}
+
+// ── 初期化 ──────────────────────────────────────────
+function init() {
+  renderClientList();
+  renderMiniMap();
+  renderStepNav();
+}
+
+function renderClientList() {
+  var sortVal = document.getElementById('sort-select')?.value ?? 'risk';
+  var sorted = CLIENTS.slice().sort(function(a,b) {
+    if (sortVal === 'risk') return b.risk_score - a.risk_score;
+    if (sortVal === 'days') return a.days_remaining - b.days_remaining;
+    return a.name.localeCompare(b.name);
+  });
+  var cssMap = {'要対応':'rb-alert','要注意':'rb-warn','正常':'rb-ok'};
+  document.getElementById('client-list').innerHTML = sorted.map(function(c) {
+    var isSelected = currentClient && currentClient.id === c.id;
+    return '<div class="client-card'+(isSelected?' selected':'')+'" onclick="selectClient(\''+c.id+'\')">'+
+      '<div class="client-name">'+c.name+'</div>'+
+      '<div class="client-meta">'+
+        '<span class="risk-badge '+cssMap[c.risk_level]+'">'+c.risk_level+'</span>'+
+        '<span class="client-days">残'+c.days_remaining+'日</span>'+
+        '<span class="client-score">'+c.risk_score+'pt</span>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+function renderStepNav() {
+  document.getElementById('step-nav').innerHTML = STEPS.map(function(s,i) {
+    var stepNum = i+1;
+    var isDone = state['step'+(stepNum)+'_done'];
+    var isActive = currentStep === stepNum;
+    var cls = isActive?'step-dot active':isDone?'step-dot done':'step-dot';
+    return '<div class="'+cls+'" onclick="goStep('+stepNum+')" title="'+s.label+'">'+stepNum+'</div>';
+  }).join('');
+}
+
+function renderMiniMap() {
+  var cssMap = {'要対応':'rb-alert','要注意':'rb-warn','正常':'rb-ok'};
+  document.getElementById('mini-map').innerHTML = STEPS.map(function(s,i) {
+    var stepNum = i+1;
+    var isDone = state['step'+(stepNum)+'_done'];
+    var isActive = currentStep === stepNum;
+    var cls = 'map-node'+(isActive?' active':isDone?' done':'');
+    return '<div class="'+cls+'" onclick="goStep('+stepNum+')" style="--step-color:'+s.color+'">'+
+      '<div class="node-num" style="background:'+s.color+'22;color:'+s.color+';">'+stepNum+'</div>'+
+      '<div style="flex:1;"><div class="node-label">'+s.label+'</div>'+
+      '<div style="font-size:9px;color:var(--mu);font-family:\'DM Mono\',monospace;">'+s.phase+'</div></div>'+
+      (isDone?'<div class="node-check">✓</div>':'')+
+    '</div>';
+  }).join('');
+}
+
+function updateProgress() {
+  var done = STEPS.filter(function(_,i){ return !!state['step'+(i+1)+'_done']; }).length;
+  var pct = Math.round(done / STEPS.length * 100);
+  document.getElementById('progress-fill').style.width = pct+'%';
+  document.getElementById('progress-pct').textContent = pct+'%';
+}
+
+// ── クライアント選択 ──────────────────────────────────
+function selectClient(id) {
+  currentClient = CLIENTS.find(function(c){ return c.id === id; });
+  state = getState();
+  currentStep = 1;
+  document.getElementById('no-selection').style.display='none';
+  document.getElementById('flow-area').style.display='block';
+  document.getElementById('flow-client-name').textContent = currentClient.name;
+
+  // Step 1のデータグリッド
+  var kpiPct = currentClient.achievement_rate ? (currentClient.achievement_rate*100).toFixed(0)+'%' : '—';
+  var kpiColor = currentClient.achievement_rate>=0.85?'var(--green)':currentClient.achievement_rate>=0.70?'var(--amber)':'var(--red)';
+  var daysColor = currentClient.days_remaining<=30?'var(--red)':currentClient.days_remaining<=60?'var(--amber)':'var(--green)';
+  var scoreColor = currentClient.risk_score>=60?'var(--red)':currentClient.risk_score>=30?'var(--amber)':'var(--green)';
+  document.getElementById('s1-data').innerHTML =
+    dataCell('リスクスコア', currentClient.risk_score+'pt', currentClient.risk_level, scoreColor) +
+    dataCell('残日数', currentClient.days_remaining+'日', '契約終了まで', daysColor) +
+    dataCell('KPI達成率', kpiPct, '直近月', kpiColor) +
+    dataCell('月額', '¥'+(currentClient.monthly_amount/10000).toFixed(0)+'万', '月額契約', 'var(--blue)') +
+    dataCell('担当PM', currentClient.pm, currentClient.industry, 'var(--mu2)') +
+    dataCell('解約時損失/年', '¥'+(currentClient.monthly_amount*12/10000).toFixed(0)+'万', '年間機会損失', 'var(--red)');
+
+  restoreInputs();
+  showStep(1);
+  renderClientList();
+  renderStepNav();
+  renderMiniMap();
+  updateProgress();
+  updatePreview();
+}
+
+function dataCell(label, val, sub, color) {
+  return '<div class="data-cell"><div class="data-label">'+label+'</div>'+
+    '<div class="data-val" style="color:'+color+'">'+val+'</div>'+
+    '<div class="data-sub">'+sub+'</div></div>';
+}
+
+// ── ステップ操作 ──────────────────────────────────────
+function goStep(num) {
+  state['step'+currentStep+'_done'] = true;
+  saveState();
+  showStep(num);
+  renderStepNav();
+  renderMiniMap();
+  updateProgress();
+  updatePreview();
+}
+
+function showStep(num) {
+  document.querySelectorAll('.step-card').forEach(function(c){ c.classList.remove('active'); });
+  var target = document.getElementById('step-'+num);
+  if (target) target.classList.add('active');
+  currentStep = num;
+  if (num === 6) { updateProb(); }
+}
+
+// ── 入力値 保存・復元 ─────────────────────────────────
+var FIELDS = ['q1-1','q1-2','q2-target','q2-actual','q2-cause',
+  'q3-problem','q3-why1','q3-why2','q3-why3','q3-scope',
+  'q4-a1','q4-a2','q4-a3','q4-notdo','q4-priority',
+  'q5-t1','q5-t1w','q5-t1d','q5-n1','q5-n1w','q5-n1d','q5-c1','q5-c1w','q5-c1d',
+  'q6-1m','q6-3m','q6-top-risk',
+  'q7-enabler','q7-constraint','q7-message',
+  'q8-leverage','q8-next-q'];
+
+function autoSave() {
+  FIELDS.forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) state[id] = el.value;
+  });
+  // ギャップ自動計算
+  var t = parseFloat(document.getElementById('q2-target')?.value?.replace(/[^\d.]/g,''));
+  var a = parseFloat(document.getElementById('q2-actual')?.value?.replace(/[^\d.]/g,''));
+  if (!isNaN(t) && !isNaN(a) && t > 0) {
+    var gap = ((a-t)/t*100).toFixed(1);
+    var gapEl = document.getElementById('q2-gap');
+    if (gapEl) { gapEl.textContent = (gap>0?'+':'')+gap+'%'; gapEl.style.color = gap>=0?'var(--green)':'var(--red)'; }
+  }
+  state['q6-prob'] = document.getElementById('q6-prob')?.value ?? 50;
+  saveState();
+  updatePreview();
+}
+
+function restoreInputs() {
+  FIELDS.forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el && state[id] !== undefined) el.value = state[id];
+  });
+  if (state['q6-prob'] !== undefined) {
+    var slider = document.getElementById('q6-prob');
+    if (slider) { slider.value = state['q6-prob']; updateProb(); }
+  }
+}
+
+function updateProb() {
+  var val = document.getElementById('q6-prob')?.value ?? 50;
+  var el = document.getElementById('q6-prob-display');
+  if (!el) return;
+  el.textContent = val + '%';
+  el.style.color = val>=70?'var(--green)':val>=40?'var(--amber)':'var(--red)';
+  state['q6-prob'] = val;
+  autoSave();
+}
+
+// ── チェック・レベル ──────────────────────────────────
+function toggleCheck(el) {
+  el.classList.toggle('selected');
+  var icon = el.querySelector('.check-icon');
+  if (icon) icon.textContent = el.classList.contains('selected') ? '✓' : '';
+}
+
+var levelStates = {};
+function selectLevel(el, group, val) {
+  var parent = el.parentElement;
+  parent.querySelectorAll('.level-btn').forEach(function(b){
+    b.classList.remove('sel-red','sel-green','sel-amber');
+    b.style.color = '';
+  });
+  var cls = val==='high'?'sel-green':val==='mid'?'sel-amber':'sel-red';
+  el.classList.add(cls);
+  levelStates[group] = val;
+}
+
+// ── プレビュー更新 ────────────────────────────────────
+function updatePreview() {
+  var problem = state['q3-problem'] || '';
+  var outProblem = document.getElementById('out-problem');
+  if (outProblem) {
+    outProblem.textContent = problem || '問題を入力すると自動更新されます';
+    outProblem.className = 'output-content' + (problem ? ' filled' : '');
+  }
+
+  var actions = [];
+  if (state['q5-t1']) actions.push({text:state['q5-t1'], who:state['q5-t1w']||'—', when:state['q5-t1d']||'今日'});
+  if (state['q5-n1']) actions.push({text:state['q5-n1'], who:state['q5-n1w']||'—', when:state['q5-n1d']||'来週'});
+  if (state['q5-c1']) actions.push({text:state['q5-c1'], who:state['q5-c1w']||'—', when:state['q5-c1d']||'確認日'});
+
+  var actionsEl = document.getElementById('out-actions');
+  if (actionsEl) {
+    if (actions.length) {
+      actionsEl.innerHTML = actions.map(function(a) {
+        return '<div class="action-item">'+
+          '<div style="flex:1;">'+a.text+'</div>'+
+          '<div class="action-who">'+a.who+'</div>'+
+          '<div class="action-when">'+a.when+'</div>'+
+        '</div>';
+      }).join('');
+    } else {
+      actionsEl.innerHTML = '<div class="output-content">アクションを入力してください</div>';
+    }
+  }
+
+  var prob = state['q6-prob'] ?? '—';
+  var outProb = document.getElementById('out-prob');
+  if (outProb) {
+    outProb.textContent = prob + (prob!=='—'?'%':'');
+    outProb.style.color = prob>=70?'var(--green)':prob>=40?'var(--amber)':'var(--red)';
+  }
+
+  // エクスポートボタン
+  var exportBtn = document.getElementById('export-btn');
+  if (exportBtn) exportBtn.disabled = !state['q3-problem'];
+}
+
+// ── プラン生成・エクスポート ──────────────────────────
+function generatePlan() {
+  if (!currentClient) return;
+  exportPlan();
+  alert('対応プランをクリップボードにコピーしました。\nactivity_logs への記録や、クライアントへの共有に使用してください。');
+}
+
+function exportPlan() {
+  if (!currentClient) return;
+  var today = new Date().toLocaleDateString('ja-JP');
+  var prob = state['q6-prob'] ?? '—';
+  var plan = [
+    '═══════════════════════════════════════════',
+    'DI CRM 課題思考フロー — 対応プラン',
+    '生成日: ' + today,
+    'クライアント: ' + currentClient.name,
+    '担当PM: ' + currentClient.pm,
+    '更新確率（主観）: ' + prob + '%',
+    '═══════════════════════════════════════════',
+    '',
+    '【1. 現状】',
+    'リスクスコア: ' + currentClient.risk_score + 'pt（' + currentClient.risk_level + '）',
+    '残日数: ' + currentClient.days_remaining + '日',
+    'KPI達成率: ' + (currentClient.achievement_rate*100).toFixed(0) + '%',
+    '',
+    '【2. クライアントの目的（上位目的）】',
+    state['q1-1'] || '（未入力）',
+    '',
+    '【3. 特定した問題】',
+    state['q3-problem'] || '（未入力）',
+    '',
+    'Why1: ' + (state['q3-why1'] || '—'),
+    'Why2: ' + (state['q3-why2'] || '—'),
+    'Why3: ' + (state['q3-why3'] || '—'),
+    '',
+    '【4. 採用する対策】',
+    '優先策: ' + (state['q4-priority'] || '（未入力）'),
+    '案1: ' + (state['q4-a1'] || '—'),
+    '案2: ' + (state['q4-a2'] || '—'),
+    'やらないこと: ' + (state['q4-notdo'] || '—'),
+    '',
+    '【5. アクションプラン（今日→来週→確認）】',
+    '▶ ' + (state['q5-t1'] || '—') + ' ／ ' + (state['q5-t1w'] || '—') + ' ／ ' + (state['q5-t1d'] || '今日'),
+    '▶ ' + (state['q5-n1'] || '—') + ' ／ ' + (state['q5-n1w'] || '—') + ' ／ ' + (state['q5-n1d'] || '来週'),
+    '▶ ' + (state['q5-c1'] || '—') + ' ／ ' + (state['q5-c1w'] || '—') + ' ／ ' + (state['q5-c1d'] || '確認日'),
+    '',
+    '【6. リスク予測】',
+    '1ヶ月後（放置した場合）: ' + (state['q6-1m'] || '—'),
+    '3ヶ月後: ' + (state['q6-3m'] || '—'),
+    '対処方針: ' + (state['q6-top-risk'] || '—'),
+    '',
+    '【7. クライアントへの伝え方】',
+    state['q7-message'] || '（未入力）',
+    '',
+    '【8. 学習・横展開】',
+    state['q8-leverage'] || '（未入力）',
+    '持ち越し問い: ' + (state['q8-next-q'] || '—'),
+    '',
+    '─────────────────────────────────────────',
+    'Generated by DI CRM 思考フロー',
+  ].join('\n');
+
+  navigator.clipboard?.writeText(plan).catch(function(){});
+}
+
+window.sortClients = renderClientList;
+
+// ── 起動 ─────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

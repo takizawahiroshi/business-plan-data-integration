@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DI CRM — プロトタイプ一覧</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+JP:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="_common.css">
+
+<style>
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;min-height:100vh;}
+
+.header{
+  padding:40px 48px 0;
+  display:flex;align-items:flex-start;justify-content:space-between;
+}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-text{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;}
+.logo-sub{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;letter-spacing:0.1em;margin-top:2px;}
+.header-meta{text-align:right;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted2);}
+
+.hero{padding:48px 48px 40px;}
+.hero-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--blue);margin-bottom:12px;}
+.hero-title{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;line-height:1.2;margin-bottom:14px;letter-spacing:-0.02em;}
+.hero-title em{font-style:normal;color:var(--blue);}
+.hero-desc{font-size:13px;color:var(--muted2);line-height:1.8;max-width:560px;border-left:2px solid rgba(255,255,255,0.07);padding-left:14px;}
+
+/* requirement summary */
+.req-strip{
+  margin:0 48px 40px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  display:grid;grid-template-columns:repeat(5,1fr);
+  overflow:hidden;
+}
+.req-item{
+  padding:14px 18px;
+  border-right:1px solid var(--border);
+}
+.req-item:last-child{border-right:none;}
+.req-label{font-size:9px;color:var(--muted2);text-transform:uppercase;font-family:'DM Mono',monospace;letter-spacing:0.08em;margin-bottom:6px;}
+.req-val{font-size:12px;color:var(--text);line-height:1.4;}
+
+/* Phase sections */
+.section{padding:0 48px 36px;}
+.section-header{
+  display:flex;align-items:center;gap:14px;
+  margin-bottom:20px;
+  padding-bottom:12px;
+  border-bottom:1px solid var(--border);
+}
+.phase-badge{
+  font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;
+  padding:4px 12px;border-radius:4px;text-transform:uppercase;
+}
+.phase-badge.p1{background:var(--blue-dim);border:1px solid var(--blue-border);color:var(--blue);}
+.phase-badge.p2{background:rgba(240,169,61,0.08);border:1px solid rgba(240,169,61,0.2);color:var(--amber);}
+.phase-badge.p3{background:rgba(155,108,240,0.08);border:1px solid rgba(155,108,240,0.2);color:var(--purple);}
+.section-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;}
+.section-period{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;margin-left:auto;}
+
+.cards-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+
+.screen-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;overflow:hidden;
+  text-decoration:none;color:inherit;
+  transition:border-color 0.15s,transform 0.15s;
+  display:flex;flex-direction:column;
+}
+.screen-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.screen-card.ready:hover{border-color:var(--blue-border);}
+.screen-card.pending{opacity:0.5;cursor:not-allowed;pointer-events:none;}
+
+.card-preview{
+  height:120px;
+  background:var(--surface2);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:36px;position:relative;overflow:hidden;
+}
+.card-preview::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(61,142,240,0.05),transparent);
+}
+.card-preview-label{
+  position:absolute;top:10px;right:10px;
+  font-size:9px;font-family:'DM Mono',monospace;
+  padding:2px 8px;border-radius:3px;
+}
+.card-preview-label.done{background:rgba(46,204,138,0.15);color:var(--green);border:1px solid rgba(46,204,138,0.3);}
+.card-preview-label.wip{background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue-border);}
+.card-preview-label.todo{background:rgba(255,255,255,0.04);color:var(--muted2);border:1px solid var(--border2);}
+
+.card-body{padding:16px;flex:1;}
+.card-num{font-family:'DM Mono',monospace;font-size:9px;color:var(--blue);letter-spacing:0.1em;margin-bottom:6px;}
+.card-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:6px;}
+.card-desc{font-size:11px;color:var(--muted2);line-height:1.6;}
+.card-features{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;}
+.feat-chip{font-size:9px;padding:2px 7px;border-radius:3px;background:var(--surface2);color:var(--muted2);font-family:'DM Mono',monospace;border:1px solid var(--border);}
+
+/* roadmap timeline */
+.roadmap-bar{
+  margin:0 48px 48px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:20px 24px;
+}
+.roadmap-title{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;margin-bottom:16px;color:var(--muted2);}
+.timeline{display:flex;gap:0;position:relative;}
+.timeline-phase{flex:1;padding:12px 14px;border-right:1px solid var(--border);position:relative;}
+.timeline-phase:last-child{border-right:none;}
+.tl-label{font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:6px;}
+.tl-title{font-size:11px;font-weight:600;margin-bottom:6px;}
+.tl-items{display:flex;flex-direction:column;gap:3px;}
+.tl-item{font-size:10px;color:var(--muted2);display:flex;align-items:center;gap:5px;}
+.tl-item.done::before{content:'✓';color:var(--green);font-size:9px;}
+.tl-item.wip::before{content:'◈';color:var(--blue);font-size:9px;}
+.tl-item.todo::before{content:'○';color:var(--muted);font-size:9px;}
+.tl-progress{margin-top:10px;height:3px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;}
+.tl-fill{height:100%;border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-mark">DI</div>
+    <div>
+      <div class="logo-text">DI CRM</div>
+      <div class="logo-sub">Digital Identity — 社内業務管理ツール</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    プロトタイプ 全Phase完成 ＋ 整備完了<br>
+    2026-03-03 更新<br>
+    <span style="color:var(--blue);">11 / 11 画面 完成</span>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="hero-label">Prototype Index — Phase 1</div>
+  <div class="hero-title">代理店の<em>クライアント継続率</em>を上げる<br>社内業務効率化ツール</div>
+  <div class="hero-desc">
+    競合の模倣ではなく、要件定義から設計したプロトタイプです。最重点課題「クライアント継続率の向上（解約防止）」に対して、リスクを可視化し・次のアクションを明確にする設計を採用しています。
+  </div>
+</div>
+
+<!-- 要件サマリー -->
+<div class="req-strip">
+  <div class="req-item">
+    <div class="req-label">業態</div>
+    <div class="req-val">デジタルマーケティング代理店</div>
+  </div>
+  <div class="req-item">
+    <div class="req-label">主課題</div>
+    <div class="req-val" style="color:var(--red);">クライアント継続率 ↓ 新規受注 停滞</div>
+  </div>
+  <div class="req-item">
+    <div class="req-label">最重点施策</div>
+    <div class="req-val" style="color:var(--blue);">リピーター化・ロイヤル顧客育成</div>
+  </div>
+  <div class="req-item">
+    <div class="req-label">利用者</div>
+    <div class="req-val">営業・PM・経営層（社内専用）</div>
+  </div>
+  <div class="req-item">
+    <div class="req-label">開発期間</div>
+    <div class="req-val">3ヶ月（精度優先）</div>
+  </div>
+</div>
+
+<!-- Phase 1 -->
+<div class="section">
+  <div class="section-header">
+    <div class="phase-badge p1">Phase 1</div>
+    <div class="section-title">基盤構築 ── 今すぐ使える最小セット</div>
+    <div class="section-period">0〜4週目</div>
+  </div>
+  <div class="cards-grid">
+    <a href="prototype-dashboard.html" class="screen-card ready">
+      <div class="card-preview">
+        📊
+        <div class="card-preview-label done">✓ 完成</div>
+      </div>
+      <div class="card-body">
+        <div class="card-num">SCREEN-01</div>
+        <div class="card-title">KPI・売上ダッシュボード</div>
+        <div class="card-desc">月間売上・クライアント継続率・解約リスク・パイプラインをリアルタイム一覧。経営層が朝一番に見る画面。</div>
+        <div class="card-features">
+          <span class="feat-chip">売上推移グラフ</span>
+          <span class="feat-chip">解約アラート</span>
+          <span class="feat-chip">案件パイプライン</span>
+          <span class="feat-chip">チームKPI</span>
+        </div>
+      </div>
+    </a>
+    <a href="prototype-projects.html" class="screen-card ready">
+      <div class="card-preview">
+        ◈
+        <div class="card-preview-label done">✓ 完成</div>
+      </div>
+      <div class="card-body">
+        <div class="card-num">SCREEN-02</div>
+        <div class="card-title">案件ステータス管理</div>
+        <div class="card-desc">商談→提案→受注→納品→更新交渉の5ステージをカンバンボードで管理。優先度・担当者・進捗率を一目で把握。</div>
+        <div class="card-features">
+          <span class="feat-chip">カンバンボード</span>
+          <span class="feat-chip">業界フィルター</span>
+          <span class="feat-chip">更新アラート</span>
+          <span class="feat-chip">優先度管理</span>
+        </div>
+      </div>
+    </a>
+    <a href="prototype-clients.html" class="screen-card ready">
+      <div class="card-preview">
+        ◉
+        <div class="card-preview-label done">✓ 完成</div>
+      </div>
+      <div class="card-body">
+        <div class="card-num">SCREEN-03</div>
+        <div class="card-title">クライアント詳細・解約リスク</div>
+        <div class="card-desc">解約リスクスコア・次のアクション・対応履歴を1画面に集約。リスク順ソートで優先対応先が即判断できる。</div>
+        <div class="card-features">
+          <span class="feat-chip">リスクスコア</span>
+          <span class="feat-chip">次のアクション</span>
+          <span class="feat-chip">対応履歴</span>
+          <span class="feat-chip">健全度バー</span>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- Phase 2 -->
+<div class="section">
+  <div class="section-header">
+    <div class="phase-badge p2">Phase 2</div>
+    <div class="section-title">収益化支援 ── データで施策を回す</div>
+    <div class="section-period">5〜8週目</div>
+  </div>
+  <div class="cards-grid">
+    <a href="prototype-report.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">
+        📄
+        <div class="card-preview-label done">✓ 完成</div>
+      </div>
+      <div class="card-body">
+        <div class="card-num">SCREEN-04</div>
+        <div class="card-title">レポート自動生成</div>
+        <div class="card-desc">クライアント選択→テンプレート選択→プレビュー・出力の3ステップ。前月比較トグルと解約リスク連動のテンプレート推薦付き。</div>
+        <div class="card-features">
+          <span class="feat-chip">3ステップUI</span>
+          <span class="feat-chip">テンプレート選択</span>
+          <span class="feat-chip">前月比較</span>
+          <span class="feat-chip">PDF出力</span>
+        </div>
+      </div>
+    </a>
+    <a href="prototype-alerts.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">
+        🔔
+        <div class="card-preview-label done">✓ 完成</div>
+      </div>
+      <div class="card-body">
+        <div class="card-num">SCREEN-05</div>
+        <div class="card-title">契約更新アラート管理</div>
+        <div class="card-desc">残日数×KPIの2因子スコアで自動ソート。対応状況を未対応→対応中→完了でトラッキング。更新成功率の月次推移グラフ付き。</div>
+        <div class="card-features">
+          <span class="feat-chip">スコア自動ソート</span>
+          <span class="feat-chip">対応状況管理</span>
+          <span class="feat-chip">更新成功率グラフ</span>
+        </div>
+      </div>
+    </a>
+    <a href="prototype-library.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">
+        📁
+        <div class="card-preview-label done">✓ 完成</div>
+      </div>
+      <div class="card-body">
+        <div class="card-num">SCREEN-06</div>
+        <div class="card-title">提案書・資料ライブラリ</div>
+        <div class="card-desc">業界・サービス・種別の3軸フィルター。使用回数・受注率・使用履歴を記録。「この資料でレポート作成」ボタンでSCREEN-04と連携。</div>
+        <div class="card-features">
+          <span class="feat-chip">3軸フィルター</span>
+          <span class="feat-chip">使用履歴</span>
+          <span class="feat-chip">受注率表示</span>
+          <span class="feat-chip">レポート連携</span>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- Phase 3 -->
+<div class="section">
+  <div class="section-header">
+    <div class="phase-badge p3">Phase 3</div>
+    <div class="section-title">拡張・最大化 ── 勝ちパターンを固める</div>
+    <div class="section-period">9〜12週目</div>
+  </div>
+  <div class="cards-grid">
+    <a href="prototype-pipeline.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">📈<div class="card-preview-label done">✓ 完成</div></div>
+      <div class="card-body">
+        <div class="card-num">SCREEN-07</div>
+        <div class="card-title">商談パイプライン分析</div>
+        <div class="card-desc">5ステージファネル・転換率・滞留日数の可視化。勝因/敗因分析と確度加重の受注予測テーブル付き。</div>
+        <div class="card-features">
+          <span class="feat-chip">ファネル可視化</span>
+          <span class="feat-chip">勝因/敗因分析</span>
+          <span class="feat-chip">受注予測</span>
+        </div>
+      </div>
+    </a>
+    <a href="prototype-team.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">👥<div class="card-preview-label done">✓ 完成</div></div>
+      <div class="card-body">
+        <div class="card-num">SCREEN-08</div>
+        <div class="card-title">工数・稼働管理</div>
+        <div class="card-desc">メンバー別稼働率（過負荷・低稼働を自動検知）と案件別工数内訳。再配分の示唆を自動表示。</div>
+        <div class="card-features">
+          <span class="feat-chip">稼働率ヒートマップ</span>
+          <span class="feat-chip">過負荷検知</span>
+          <span class="feat-chip">案件別工数</span>
+        </div>
+      </div>
+    </a>
+    <a href="prototype-portal.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">🔗<div class="card-preview-label done">✓ 完成</div></div>
+      <div class="card-body">
+        <div class="card-num">SCREEN-09</div>
+        <div class="card-title">クライアントポータル</div>
+        <div class="card-desc">レポート閲覧・KPI確認・担当者連絡のみを開放した閲覧専用UI。内部データは一切表示しない。</div>
+        <div class="card-features">
+          <span class="feat-chip">閲覧専用</span>
+          <span class="feat-chip">レポート一覧</span>
+          <span class="feat-chip">担当者連絡</span>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- 整備ツール -->
+<div class="section">
+  <div class="section-header">
+    <div class="phase-badge" style="background:rgba(46,204,138,0.1);color:var(--green);border:1px solid rgba(46,204,138,0.2);">整備</div>
+    <div class="section-title">実データ化・フィードバック収集</div>
+    <div class="section-period">プロトタイプ完成後</div>
+  </div>
+  <div class="cards-grid">
+    <a href="prototype-strategy-planner.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">🎯<div class="card-preview-label done">✓ 完成</div></div>
+      <div class="card-body">
+        <div class="card-num" style="color:var(--purple);">TOOL-00</div>
+        <div class="card-title">案件戦略プランナー</div>
+        <div class="card-desc">AIヒアリング + リーンキャンバス9項目 + 戦略パターン自動判定（緊急/拡大/実証/新規/深耕）+ 提案書骨子・タイムライン・設計図を自動生成。localStorage永続化。</div>
+        <div class="card-features">
+          <span class="feat-chip">AI ヒアリング</span>
+          <span class="feat-chip">リーンキャンバス</span>
+          <span class="feat-chip">骨子自動生成</span>
+        </div>
+      </div>
+    </a>
+    <a href="prototype-feedback.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">📋<div class="card-preview-label done">✓ 完成</div></div>
+      <div class="card-body">
+        <div class="card-num" style="color:var(--green);">TOOL-01</div>
+        <div class="card-title">社内フィードバック収集</div>
+        <div class="card-desc">営業・PM・経営層が画面別に★評価・改善優先度・自由記述・NPSを入力するフォーム。回答を開発優先度に直接反映する。</div>
+        <div class="card-features">
+          <span class="feat-chip">画面別★評価</span>
+          <span class="feat-chip">改善優先度投票</span>
+          <span class="feat-chip">NPS</span>
+        </div>
+      </div>
+    </a>
+    <a href="prototype-data-design.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">🔌<div class="card-preview-label done">✓ 完成</div></div>
+      <div class="card-body">
+        <div class="card-num" style="color:var(--blue);">TOOL-02</div>
+        <div class="card-title">実データ接続設計図</div>
+        <div class="card-desc">GSC・GA4・Google Ads APIの接続フロー・DBスキーマ・画面別データマッピングをインタラクティブに可視化。実装フェーズA〜D＋工数見積もり。</div>
+        <div class="card-features">
+          <span class="feat-chip">GSC/GA4/Ads API</span>
+          <span class="feat-chip">Supabase スキーマ</span>
+          <span class="feat-chip">実装工数図</span>
+        </div>
+      </div>
+    </a>
+    <div class="screen-card" style="cursor:default;">
+      <div class="card-preview" style="font-size:28px;">🧩<div class="card-preview-label done">✓ 完成</div></div>
+      <div class="card-body">
+        <div class="card-num" style="color:var(--green);">TOOL-03</div>
+        <div class="card-title">コンポーネント整理</div>
+        <div class="card-desc">全11画面の共通CSSを _common.css に集約。変数・サイドバー・ボタン・パネル・KPIカード・バッジ・テーブル等440行のデザインシステム。</div>
+        <div class="card-features">
+          <span class="feat-chip">_common.css</span>
+          <span class="feat-chip">440行</span>
+          <span class="feat-chip">全画面適用済み</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Phase A 実装 -->
+<div class="section">
+  <div class="section-header">
+    <div class="phase-badge" style="background:rgba(61,142,240,0.1);color:var(--blue);border:1px solid rgba(61,142,240,0.2);">Phase A</div>
+    <div class="section-title">Supabase 基盤構築</div>
+    <div class="section-period">実装フェーズA（3日）</div>
+  </div>
+  <div class="cards-grid">
+    <a href="prototype-input.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">✍️<div class="card-preview-label done">✓ 完成</div></div>
+      <div class="card-body">
+        <div class="card-num" style="color:var(--blue);">IMPL-01</div>
+        <div class="card-title">手動入力フォーム</div>
+        <div class="card-desc">クライアント登録・契約情報・KPI目標・工数ログの4画面統合フォーム。localStorage永続化＋JSONエクスポート対応。Supabase接続SQLプレビュー付き。</div>
+        <div class="card-features">
+          <span class="feat-chip">クライアント登録</span>
+          <span class="feat-chip">契約・KPI</span>
+          <span class="feat-chip">工数ログ</span>
+        </div>
+      </div>
+    </a>
+    <div class="screen-card" style="cursor:default;">
+      <div class="card-preview" style="font-size:28px;">🗄️<div class="card-preview-label" style="background:rgba(61,142,240,0.12);color:var(--blue);border:1px solid rgba(61,142,240,0.2);">SQL完成</div></div>
+      <div class="card-body">
+        <div class="card-num" style="color:var(--blue);">IMPL-02</div>
+        <div class="card-title">Supabase DDL</div>
+        <div class="card-desc">7テーブル・インデックス・RLS・updated_atトリガー・リスクスコアビュー（v_client_risk）・継続率ビュー（v_monthly_retention）を含む302行のSQL。</div>
+        <div class="card-features">
+          <span class="feat-chip">supabase/migration_001_initial.sql</span>
+          <span class="feat-chip">RLS設定済み</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 思考フレームワーク -->
+<div class="section">
+  <div class="section-header">
+    <div class="phase-badge" style="background:rgba(155,108,240,0.1);color:var(--purple);border:1px solid rgba(155,108,240,0.2);">思考ツール</div>
+    <div class="section-title">目的ドリブン思考フロー</div>
+    <div class="section-period">現状把握→ギャップ→問題→判断→行動→予測→学習</div>
+  </div>
+  <div class="cards-grid">
+    <a href="prototype-thinking-flow.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">🧭<div class="card-preview-label done">✓ 完成</div></div>
+      <div class="card-body">
+        <div class="card-num" style="color:var(--purple);">THINK-01</div>
+        <div class="card-title">クライアント課題 思考フロー</div>
+        <div class="card-desc">
+          『戦略コンサルタントが大事にしている 目的ドリブンの思考法』の8ステップをCRM上に実装。
+          クライアントを選択→8つの問いに答える→対応プランを自動生成。各クライアントの回答はlocalStorageに永続保存。
+        </div>
+        <div class="card-features">
+          <span class="feat-chip">Why→What→How</span>
+          <span class="feat-chip">なぜなぜ分析</span>
+          <span class="feat-chip">SMART判定</span>
+          <span class="feat-chip">更新確率スコア</span>
+          <span class="feat-chip">プラン一括出力</span>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- Phase B 実装 -->
+<div class="section">
+  <div class="section-header">
+    <div class="phase-badge" style="background:rgba(46,204,138,0.1);color:var(--green);border:1px solid rgba(46,204,138,0.2);">Phase B</div>
+    <div class="section-title">GSC / GA4 実データ接続</div>
+    <div class="section-period">実装フェーズB（5日）</div>
+  </div>
+  <div class="cards-grid">
+    <a href="prototype-dashboard-live.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">📡<div class="card-preview-label done">✓ 完成</div></div>
+      <div class="card-body">
+        <div class="card-num" style="color:var(--green);">IMPL-03</div>
+        <div class="card-title">ダッシュボード（LIVE版）</div>
+        <div class="card-desc">Supabase 直接接続。v_client_risk・v_monthly_retention ビューからリアルタイムでリスクスコア・継続率・売上推移を表示。未接続時はシードデータでフォールバック。</div>
+        <div class="card-features">
+          <span class="feat-chip">Supabase JS CDN</span>
+          <span class="feat-chip">esm.sh 経由</span>
+          <span class="feat-chip">フォールバック付き</span>
+        </div>
+      </div>
+    </a>
+    <a href="prototype-clients-live.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">🎯<div class="card-preview-label done">✓ 完成</div></div>
+      <div class="card-body">
+        <div class="card-num" style="color:var(--green);">IMPL-04</div>
+        <div class="card-title">クライアントリスク一覧（LIVE版）</div>
+        <div class="card-desc">v_client_risk ビューからリスクスコア一覧を取得。行クリックでスコア内訳・推奨アクション展開。フィルター・ソート・CSV出力対応。</div>
+        <div class="card-features">
+          <span class="feat-chip">リスクレベルフィルター</span>
+          <span class="feat-chip">CSV出力</span>
+          <span class="feat-chip">推奨アクション</span>
+        </div>
+      </div>
+    </a>
+    <a href="prototype-setup-guide.html" class="screen-card ready">
+      <div class="card-preview" style="font-size:28px;">📋<div class="card-preview-label done">✓ 完成</div></div>
+      <div class="card-body">
+        <div class="card-num" style="color:var(--green);">IMPL-05</div>
+        <div class="card-title">セットアップガイド</div>
+        <div class="card-desc">Supabase作成〜GCP設定〜APIサーバー起動〜GSC/GA4接続確認〜日次バッチ設定まで6ステップの視覚的ガイド。進捗チェックリスト付き。</div>
+        <div class="card-features">
+          <span class="feat-chip">6ステップ</span>
+          <span class="feat-chip">チェックリスト</span>
+          <span class="feat-chip">コードスニペット</span>
+        </div>
+      </div>
+    </a>
+    <div class="screen-card" style="cursor:default;">
+      <div class="card-preview" style="font-size:28px;">⚙️<div class="card-preview-label" style="background:rgba(46,204,138,.12);color:var(--green);border:1px solid rgba(46,204,138,.2);">コード完成</div></div>
+      <div class="card-body">
+        <div class="card-num" style="color:var(--green);">IMPL-06</div>
+        <div class="card-title">APIサーバー（Hono + Node.js）</div>
+        <div class="card-desc">api-server/src/ に完成済み。GSCコレクター・GA4コレクター・日次バッチ(cron)・REST APIルート（clients / kpis / contracts / batch）を実装。</div>
+        <div class="card-features">
+          <span class="feat-chip">api-server/src/</span>
+          <span class="feat-chip">TypeScript</span>
+          <span class="feat-chip">npm run dev で起動</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Roadmap timeline -->
+<div class="roadmap-bar">
+  <div class="roadmap-title">実装ロードマップ（3ヶ月）</div>
+  <div class="timeline">
+    <div class="timeline-phase">
+      <div class="tl-label">Phase 1 ── 0〜4週</div>
+      <div class="tl-title" style="color:var(--blue);">基盤構築</div>
+      <div class="tl-items">
+        <div class="tl-item done">KPI・売上ダッシュボード</div>
+        <div class="tl-item done">案件ステータス管理</div>
+        <div class="tl-item done">クライアント詳細・リスク</div>
+        <div class="tl-item wip">NEXT_TASKS.md 管理開始</div>
+      </div>
+      <div class="tl-progress"><div class="tl-fill" style="width:75%;background:var(--blue)"></div></div>
+    </div>
+    <div class="timeline-phase">
+      <div class="tl-label">Phase 2 ── 5〜8週</div>
+      <div class="tl-title" style="color:var(--amber);">収益化支援</div>
+      <div class="tl-items">
+        <div class="tl-item done">レポート自動生成</div>
+        <div class="tl-item done">契約更新アラート</div>
+        <div class="tl-item done">提案書ライブラリ</div>
+      </div>
+      <div class="tl-progress"><div class="tl-fill" style="width:100%;background:var(--amber)"></div></div>
+    </div>
+    <div class="timeline-phase">
+      <div class="tl-label">Phase 3 ── 9〜12週</div>
+      <div class="tl-title" style="color:var(--purple);">拡張・最大化</div>
+      <div class="tl-items">
+        <div class="tl-item done">パイプライン分析</div>
+        <div class="tl-item done">工数・稼働管理</div>
+        <div class="tl-item done">クライアントポータル</div>
+      </div>
+      <div class="tl-progress"><div class="tl-fill" style="width:100%;background:var(--purple)"></div></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

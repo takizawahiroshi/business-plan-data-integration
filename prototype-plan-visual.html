@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DI CRM — 対応プラン ホワイトボード</title>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&family=Caveat:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#1e1e2e;min-height:100vh;font-family:"Noto Sans JP",sans-serif;}
+
+/* ─── CONTROL BAR ─── */
+.ctrl{
+  background:rgba(20,20,35,0.95);border-bottom:1px solid rgba(255,255,255,0.08);
+  padding:10px 20px;display:flex;align-items:center;gap:10px;
+  position:sticky;top:0;z-index:200;backdrop-filter:blur(12px);
+}
+.ctrl-logo{width:28px;height:28px;border-radius:7px;background:#9B6CF0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;font-family:"Caveat",cursive;flex-shrink:0;}
+.ctrl-ttl{font-size:13px;font-weight:700;color:#e8edf5;}
+.chip{font-size:9px;padding:2px 8px;border-radius:4px;font-weight:700;font-family:"Caveat",cursive;letter-spacing:.03em;}
+.chip-purple{background:rgba(155,108,240,.15);color:#9B6CF0;border:1px solid rgba(155,108,240,.25);}
+.sel{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:7px;color:#e8edf5;font-size:12px;padding:6px 10px;cursor:pointer;outline:none;}
+.sel option{background:#1e1e2e;}
+.btn-dl{
+  margin-left:auto;display:flex;align-items:center;gap:7px;
+  padding:8px 18px;border-radius:8px;border:none;
+  background:linear-gradient(135deg,#F0A93D,#e09020);
+  color:#1a1000;font-size:12px;font-weight:700;cursor:pointer;
+  transition:all .2s;font-family:"Noto Sans JP",sans-serif;
+}
+.btn-dl:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(240,169,61,.3);}
+.btn-dl:active{transform:none;}
+.btn-back{padding:6px 12px;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.5);font-size:11px;cursor:pointer;text-decoration:none;transition:all .15s;}
+.btn-back:hover{color:rgba(255,255,255,.8);}
+.spin-wrap{display:none;align-items:center;gap:6px;font-size:11px;color:#F0A93D;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.spinner{width:14px;height:14px;border:2px solid rgba(240,169,61,.2);border-top-color:#F0A93D;border-radius:50%;animation:spin .7s linear infinite;}
+
+/* ─── OUTER ─── */
+.outer{padding:20px 16px 40px;display:flex;justify-content:center;}
+
+/* ─── WHITEBOARD FRAME ─── */
+.wb{
+  width:1160px;
+  background:#f6f1e9;
+  border-radius:6px;
+  position:relative;
+  overflow:hidden;
+  box-shadow:
+    0 2px 0 #b0966e,
+    0 4px 0 #9a8260,
+    0 6px 0 #88705a,
+    0 12px 40px rgba(0,0,0,.5),
+    0 2px 0 2px #c8aa82,
+    inset 0 0 80px rgba(200,180,140,.15);
+}
+/* board texture */
+.wb::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 60% 40% at 25% 30%, rgba(255,255,255,.25) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 50% at 75% 70%, rgba(240,230,210,.2) 0%, transparent 60%);
+}
+/* marker line at top */
+.wb::after{
+  content:"";position:absolute;top:60px;left:0;right:0;height:1.5px;
+  background:linear-gradient(90deg,transparent 2%,rgba(160,140,100,.25) 20%,rgba(160,140,100,.18) 80%,transparent 98%);
+  pointer-events:none;z-index:1;
+}
+.wb-body{position:relative;z-index:2;padding:18px 20px 22px;}
+
+/* ─── BOARD TITLE ─── */
+.wb-header{
+  text-align:center;margin-bottom:14px;
+  padding-bottom:12px;
+  border-bottom:3px solid transparent;
+  border-image:linear-gradient(90deg,transparent,#d0b880,#e85c5c,#3d8ef0,#2ecc8a,#d0b880,transparent) 1;
+}
+.wb-h1{
+  font-family:"Caveat",cursive;font-size:30px;font-weight:700;color:#1a1030;
+  letter-spacing:.01em;display:inline-block;position:relative;
+}
+.wb-h1 .underline{
+  position:absolute;bottom:-2px;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,#e85c5c 0%,#f0a93d 33%,#3d8ef0 66%,#2ecc8a 100%);
+  border-radius:2px;opacity:.7;
+}
+.wb-meta{
+  margin-top:8px;display:flex;align-items:center;justify-content:center;gap:14px;
+  font-family:"Kalam",cursive;font-size:13px;color:#4a4060;
+  flex-wrap:wrap;
+}
+.wb-meta .cname{
+  font-family:"Caveat",cursive;font-size:20px;font-weight:700;color:#e85c5c;
+  background:#fff;border:2.5px solid #e85c5c;border-radius:4px;
+  padding:1px 12px;transform:rotate(-.4deg);display:inline-block;
+}
+.wb-meta .muted{font-size:11px;color:#888;}
+
+/* ─── FLOW LABEL ─── */
+.flow-bar{
+  display:flex;align-items:center;gap:0;margin-bottom:14px;
+  font-family:"Caveat",cursive;font-size:12px;flex-wrap:wrap;
+  background:rgba(0,0,0,.04);border-radius:4px;padding:5px 10px;
+  border:1.5px dashed rgba(0,0,0,.12);
+}
+.flow-step{
+  padding:3px 8px;border-radius:3px;font-weight:600;font-size:11.5px;
+  white-space:nowrap;
+}
+.flow-arr{color:#bbb;padding:0 3px;font-size:14px;}
+
+/* ─── MAIN GRID ─── */
+.grid-main{display:grid;grid-template-columns:248px 1fr 208px;gap:12px;}
+.grid-bottom{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px;}
+
+/* ─── BOX BASE ─── */
+.box{
+  border-radius:3px;padding:9px 11px;position:relative;
+  font-family:"Kalam",cursive;
+}
+.btitle{
+  font-family:"Caveat",cursive;font-weight:700;font-size:14.5px;
+  display:flex;align-items:center;gap:6px;margin-bottom:6px;color:#1a1030;
+}
+.bnum{
+  width:22px;height:22px;border-radius:50%;
+  font-family:"Kalam",cursive;font-size:11px;font-weight:700;color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.btag{font-size:9.5px;font-weight:700;border-radius:3px;padding:1px 6px;font-family:"Caveat",cursive;vertical-align:middle;}
+
+/* box colors */
+.b-blue {background:rgba(61,142,240,.07);border:2.5px solid rgba(61,142,240,.45);}
+.b-blue .btitle{color:#154da0;}
+.b-blue .bnum{background:#3D8EF0;}
+.b-amber{background:rgba(240,169,61,.09);border:2.5px solid rgba(240,169,61,.55);}
+.b-amber .btitle{color:#8a5500;}
+.b-amber .bnum{background:#F0A93D;}
+.b-red  {background:rgba(232,92,92,.07);border:2.5px solid rgba(232,92,92,.45);}
+.b-red .btitle{color:#8a1010;}
+.b-red .bnum{background:#E85C5C;}
+.b-green{background:rgba(46,204,138,.07);border:2.5px solid rgba(46,204,138,.45);}
+.b-green .btitle{color:#0a6035;}
+.b-green .bnum{background:#2ECC8A;}
+.b-purple{background:rgba(155,108,240,.07);border:2.5px solid rgba(155,108,240,.45);}
+.b-purple .btitle{color:#4a1a90;}
+.b-purple .bnum{background:#9B6CF0;}
+.b-gray{background:rgba(80,80,100,.05);border:2px solid rgba(80,80,100,.3);}
+.b-gray .btitle{color:#2a2a4a;}
+.b-dash{background:transparent;border:2.5px dashed rgba(80,80,100,.35);}
+.b-dash .btitle{color:#3a3a5a;}
+
+/* text */
+.bt{font-family:"Kalam",cursive;font-size:12px;color:#2a2040;line-height:1.5;}
+.bt-sm{font-size:11px;color:#4a4060;}
+.bt-xs{font-size:10px;color:#666;}
+.divider{height:1.5px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.15),transparent);margin:7px 0;}
+
+/* highlight */
+.hl    {background:linear-gradient(transparent 42%,rgba(255,225,0,.5) 42%);padding:0 2px;}
+.hl-r  {background:linear-gradient(transparent 42%,rgba(232,92,92,.2) 42%);padding:0 2px;}
+.hl-g  {background:linear-gradient(transparent 42%,rgba(46,204,138,.2) 42%);padding:0 2px;}
+.hl-b  {background:linear-gradient(transparent 42%,rgba(61,142,240,.2) 42%);padding:0 2px;}
+
+/* ─── SCORE TRIO ─── */
+.score-trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:7px;}
+.score-c{background:rgba(255,255,255,.65);border-radius:3px;padding:5px 6px;text-align:center;border:1px solid rgba(0,0,0,.1);}
+.score-n{font-family:"Caveat",cursive;font-size:20px;font-weight:700;line-height:1;}
+.score-l{font-family:"Kalam",cursive;font-size:9px;color:#777;margin-top:1px;}
+
+/* ─── KPI BAR ─── */
+.kpi-wrap{margin:5px 0;}
+.kpi-lbl{font-size:10px;color:#666;margin-bottom:2px;}
+.kpi-rail{height:10px;background:rgba(0,0,0,.1);border-radius:5px;overflow:hidden;border:1px solid rgba(0,0,0,.1);position:relative;}
+.kpi-fill{height:100%;border-radius:5px;transition:width .6s ease;}
+.kpi-target-line{position:absolute;top:0;bottom:0;width:2px;background:rgba(0,0,0,.3);}
+.kpi-val{font-family:"Caveat",cursive;font-size:15px;font-weight:700;text-align:right;margin-top:1px;}
+
+/* ─── WHY CHAIN ─── */
+.why-row{display:flex;align-items:flex-start;gap:5px;margin-bottom:3px;}
+.why-b{background:#E85C5C;color:#fff;border-radius:3px;padding:1px 5px;font-size:10px;font-weight:700;white-space:nowrap;flex-shrink:0;font-family:"Caveat",cursive;}
+.why-b.w2{background:#F0A93D;}
+.why-b.w3{background:#9B6CF0;}
+
+/* ─── STICKY ─── */
+.sticky{
+  padding:7px 9px;border-radius:2px;font-family:"Kalam",cursive;font-size:11.5px;
+  box-shadow:2px 3px 8px rgba(0,0,0,.14);line-height:1.4;
+}
+.s-yellow{background:#fffde7;border-top:3px solid #F0A93D;transform:rotate(-1.2deg);}
+.s-blue  {background:#e3f0ff;border-top:3px solid #3D8EF0;transform:rotate(.8deg);}
+.s-green {background:#e5fff2;border-top:3px solid #2ECC8A;transform:rotate(-.5deg);}
+.s-red   {background:#fff0ef;border-top:3px solid #E85C5C;transform:rotate(.9deg);}
+
+/* ─── OPTIONS GRID ─── */
+.opt-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:5px;}
+.opt-c{background:rgba(255,255,255,.55);border-radius:3px;padding:5px 7px;border:1px solid rgba(0,0,0,.1);font-size:11px;}
+.opt-name{font-weight:700;margin-bottom:3px;font-family:"Kalam",cursive;}
+.opt-chips{display:flex;gap:3px;}
+.oc{border-radius:3px;padding:1px 5px;font-size:9px;font-weight:700;font-family:"Caveat",cursive;}
+.oc-g{background:rgba(46,204,138,.15);color:#0a6035;}
+.oc-a{background:rgba(240,169,61,.15);color:#8a5500;}
+.oc-r{background:rgba(232,92,92,.15);color:#8a1010;}
+
+/* ─── ACTION TABLE ─── */
+.act-tbl{width:100%;border-collapse:collapse;font-family:"Kalam",cursive;font-size:11.5px;}
+.act-tbl th{background:rgba(0,0,0,.07);padding:4px 7px;text-align:left;font-size:10px;color:#333;border:1px solid rgba(0,0,0,.1);}
+.act-tbl td{padding:5px 7px;border:1px solid rgba(0,0,0,.08);vertical-align:middle;}
+.act-tbl tr:nth-child(even) td{background:rgba(0,0,0,.03);}
+.t-today{color:#E85C5C;font-weight:700;}
+.t-next {color:#3D8EF0;font-weight:700;}
+.t-check{color:#2ECC8A;font-weight:700;}
+
+/* ─── GAUGE ARC ─── */
+.gauge-wrap{text-align:center;}
+.gauge-num{font-family:"Caveat",cursive;font-size:38px;font-weight:700;line-height:1;}
+.gauge-sub{font-family:"Kalam",cursive;font-size:10px;color:#888;margin-top:-2px;}
+
+/* ─── CAUSAL CHAIN ─── */
+.chain-row{
+  display:flex;align-items:center;gap:6px;
+  padding:8px 12px;background:rgba(0,0,0,.04);
+  border-radius:4px;border:1.5px dashed rgba(0,0,0,.14);
+  flex-wrap:wrap;
+}
+.chain-arr{font-size:18px;color:#bbb;flex-shrink:0;}
+.chain-arr2{font-size:22px;color:#888;flex-shrink:0;}
+
+/* ─── LEGEND ─── */
+.legend{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:6px 10px;margin-top:10px;
+  border-top:2px dashed rgba(0,0,0,.13);
+  font-family:"Kalam",cursive;font-size:10px;color:#888;
+}
+.leg-logo{font-family:"Caveat",cursive;font-size:15px;font-weight:700;color:#3D8EF0;}
+.leg-flow{display:flex;align-items:center;gap:2px;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+
+<!-- CONTROL BAR -->
+<div class="ctrl">
+  <div class="ctrl-logo">DI</div>
+  <div class="ctrl-ttl">対応プラン — ホワイトボード可視化</div>
+  <span class="chip chip-purple">WB VISUAL</span>
+
+  <select class="sel" id="csel" onchange="render()">
+    <option value="c1">三菱UFJフィナンシャル（要対応 80pt）</option>
+    <option value="c2">NTT東日本（要対応 60pt）</option>
+    <option value="c5">SBI証券（要注意 40pt）</option>
+    <option value="c4">ソニーネットワーク（要注意 20pt）</option>
+    <option value="c3">野村不動産（正常 0pt）</option>
+    <option value="c6">アットホーム（正常 0pt）</option>
+  </select>
+
+  <div class="spin-wrap" id="spin-wrap">
+    <div class="spinner"></div>PNG生成中...
+  </div>
+  <button class="btn-dl" onclick="dlPng()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    PNG ダウンロード
+  </button>
+  <a href="prototype-thinking-flow.html" class="btn-back">← 思考フロー</a>
+</div>
+
+<!-- WHITEBOARD -->
+<div class="outer">
+<div class="wb" id="wb">
+<div class="wb-body">
+
+  <!-- HEADER -->
+  <div class="wb-header">
+    <div class="wb-h1">クライアント課題 対応プラン ── 思考フロー可視化
+      <div class="underline"></div>
+    </div>
+    <div class="wb-meta">
+      <span>クライアント:</span>
+      <span class="cname" id="h-name">—</span>
+      <span>担当PM: <strong id="h-pm">—</strong></span>
+      <span class="muted" id="h-date">—</span>
+    </div>
+  </div>
+
+  <!-- FLOW STEPS BAR -->
+  <div class="flow-bar">
+    <span style="font-size:11px;color:#888;margin-right:4px;">思考の流れ ▶</span>
+    <span class="flow-step" style="background:rgba(61,142,240,.12);color:#154da0;">① 現状把握</span>
+    <span class="flow-arr">→</span>
+    <span class="flow-step" style="background:rgba(240,169,61,.12);color:#8a5500;">② ギャップ</span>
+    <span class="flow-arr">→</span>
+    <span class="flow-step" style="background:rgba(232,92,92,.12);color:#8a1010;">③ 問題特定</span>
+    <span class="flow-arr">→</span>
+    <span class="flow-step" style="background:rgba(46,204,138,.12);color:#0a6035;">④ 判断</span>
+    <span class="flow-arr">→</span>
+    <span class="flow-step" style="background:rgba(61,142,240,.12);color:#154da0;">⑤ 行動</span>
+    <span class="flow-arr">→</span>
+    <span class="flow-step" style="background:rgba(232,92,92,.12);color:#8a1010;">⑥ リスク予測</span>
+    <span class="flow-arr">→</span>
+    <span class="flow-step" style="background:rgba(100,100,120,.08);color:#3a3a5a;">⑦ 手段</span>
+    <span class="flow-arr">→</span>
+    <span class="flow-step" style="background:rgba(155,108,240,.12);color:#4a1a90;">⑧ 学習</span>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="grid-main">
+
+    <!-- LEFT: Why / What / How -->
+    <div style="display:flex;flex-direction:column;gap:10px;">
+
+      <!-- ① 現状把握 -->
+      <div class="box b-blue">
+        <div class="btitle">
+          <div class="bnum">1</div>
+          現状把握
+          <span class="btag" style="background:rgba(61,142,240,.15);color:#154da0;">Why</span>
+        </div>
+        <div class="score-trio">
+          <div class="score-c">
+            <div class="score-n" id="s1-score" style="color:#E85C5C;">—</div>
+            <div class="score-l">リスクpt</div>
+          </div>
+          <div class="score-c">
+            <div class="score-n" id="s1-days" style="color:#F0A93D;">—</div>
+            <div class="score-l">残日数</div>
+          </div>
+          <div class="score-c">
+            <div class="score-n" id="s1-kpi" style="color:#2ECC8A;">—</div>
+            <div class="score-l">KPI達成率</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="bt" id="s1-purpose">読み込み中…</div>
+      </div>
+
+      <!-- ② ギャップ -->
+      <div class="box b-amber">
+        <div class="btitle">
+          <div class="bnum">2</div>
+          ギャップ
+          <span class="btag" style="background:rgba(240,169,61,.15);color:#8a5500;">What</span>
+        </div>
+        <div class="kpi-wrap">
+          <div class="kpi-lbl">KPI達成率（目標 100%）</div>
+          <div class="kpi-rail">
+            <div class="kpi-fill" id="s2-fill" style="width:0%"></div>
+            <div class="kpi-target-line" style="left:92%"></div>
+          </div>
+          <div class="kpi-val" id="s2-val" style="color:#F0A93D;">—</div>
+        </div>
+        <div class="divider"></div>
+        <div class="bt" id="s2-cause">読み込み中…</div>
+      </div>
+
+      <!-- ⑦ 手段 -->
+      <div class="box b-gray">
+        <div class="btitle">
+          <div class="bnum" style="background:#6a6a8a;">7</div>
+          手段・イネイブラー
+          <span class="btag" style="background:rgba(80,80,120,.1);color:#3a3a6a;">How</span>
+        </div>
+        <div class="bt" id="s7-ena">読み込み中…</div>
+        <div class="divider"></div>
+        <div class="bt-sm" id="s7-msg" style="font-style:italic;color:#555;">クライアントへの伝え方</div>
+      </div>
+
+      <!-- 💰 解約インパクト -->
+      <div class="box b-dash">
+        <div class="btitle" style="color:#4a4060;font-size:13px;">💰 解約インパクト試算</div>
+        <div style="text-align:center;">
+          <div style="font-family:'Kalam',cursive;font-size:10px;color:#888;">月額</div>
+          <div class="score-n" id="s1-monthly" style="font-size:22px;color:#3D8EF0;">—</div>
+          <div style="font-size:10px;color:#aaa;font-family:'Kalam',cursive;">× 12ヶ月</div>
+          <div class="score-n" id="s1-yearly" style="font-size:28px;color:#E85C5C;margin-top:2px;">—</div>
+          <div style="font-size:9px;color:#aaa;font-family:'Kalam',cursive;">年間機会損失</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER: 5 Basic Actions -->
+    <div style="display:flex;flex-direction:column;gap:10px;">
+
+      <!-- ③ 問題特定 -->
+      <div class="box b-red">
+        <div class="btitle">
+          <div class="bnum">3</div>
+          問題特定 ──
+          <span class="hl-r">「正しい問題」を見極める</span>
+        </div>
+        <div class="bt" id="s3-prob" style="min-height:36px;">読み込み中…</div>
+        <div class="divider"></div>
+        <div id="s3-why" style="display:flex;flex-direction:column;gap:3px;"></div>
+      </div>
+
+      <!-- ④ 判断 -->
+      <div class="box b-green">
+        <div class="btitle">
+          <div class="bnum">4</div>
+          判断 ──
+          <span class="hl-g">やること／やらないことを決める</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:7px;">
+          <div>
+            <div style="font-family:'Caveat',cursive;font-size:12px;font-weight:700;color:#0a6035;margin-bottom:3px;">▶ 最優先策</div>
+            <div class="sticky s-green" id="s4-pri">読み込み中…</div>
+          </div>
+          <div>
+            <div style="font-family:'Caveat',cursive;font-size:12px;font-weight:700;color:#8a1010;margin-bottom:3px;">✕ やらないこと</div>
+            <div class="sticky s-red" id="s4-not">読み込み中…</div>
+          </div>
+        </div>
+        <div style="font-family:'Kalam',cursive;font-size:10px;color:#0a6035;margin-bottom:4px;">対策オプション比較（効果 × 工数）</div>
+        <div class="opt-row" id="s4-opts"></div>
+      </div>
+
+      <!-- ⑤ 行動計画 -->
+      <div class="box b-blue" style="background:rgba(61,142,240,.05);">
+        <div class="btitle">
+          <div class="bnum">5</div>
+          行動計画 ──
+          <span class="hl-b">誰が・何を・いつまでに</span>
+        </div>
+        <table class="act-tbl">
+          <thead>
+            <tr>
+              <th style="width:72px;">タイミング</th>
+              <th>アクション</th>
+              <th style="width:60px;">担当</th>
+              <th style="width:76px;">期限</th>
+            </tr>
+          </thead>
+          <tbody id="s5-rows"></tbody>
+        </table>
+      </div>
+
+      <!-- ⑧ 学習 (center bottom) -->
+      <div class="box b-purple">
+        <div class="btitle">
+          <div class="bnum">8</div>
+          学習・横展開 ──
+          <span style="font-size:11px;font-weight:400;">既知→未知へ</span>
+        </div>
+        <div class="bt" id="s8-lev" style="min-height:28px;">読み込み中…</div>
+        <div class="divider"></div>
+        <div style="font-family:'Kalam',cursive;font-size:10px;color:#4a1a90;font-weight:700;margin-bottom:3px;">持ち越す問い:</div>
+        <div class="sticky s-yellow" id="s8-nq">読み込み中…</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Risk & Learning -->
+    <div style="display:flex;flex-direction:column;gap:10px;">
+
+      <!-- ⑥ リスク予測 -->
+      <div class="box b-red">
+        <div class="btitle">
+          <div class="bnum">6</div>
+          リスク予測
+        </div>
+
+        <!-- SVGゲージ -->
+        <div class="gauge-wrap">
+          <div style="font-family:'Kalam',cursive;font-size:10px;color:#888;margin-bottom:1px;">更新確率（主観スコア）</div>
+          <svg width="170" height="56" viewBox="0 0 170 56" style="display:block;margin:0 auto;" id="gsvg">
+            <!-- 背景トラック -->
+            <path d="M18,50 A52,52 0 0,1 152,50" fill="none" stroke="#ddd" stroke-width="9" stroke-linecap="round"/>
+            <!-- カラーゾーン（薄く） -->
+            <path d="M18,50 A52,52 0 0,1 66,11" fill="none" stroke="rgba(232,92,92,.2)" stroke-width="9" stroke-linecap="butt"/>
+            <path d="M66,11 A52,52 0 0,1 104,11" fill="none" stroke="rgba(240,169,61,.2)" stroke-width="9" stroke-linecap="butt"/>
+            <path d="M104,11 A52,52 0 0,1 152,50" fill="none" stroke="rgba(46,204,138,.2)" stroke-width="9" stroke-linecap="butt"/>
+            <!-- 実績フィル -->
+            <path id="garc" d="M18,50 A52,52 0 0,1 152,50" fill="none" stroke="#F0A93D" stroke-width="9" stroke-linecap="round" stroke-dasharray="164" stroke-dashoffset="164"/>
+            <!-- ゾーンラベル -->
+            <text x="12" y="54" font-family="'Kalam',cursive" font-size="8" fill="#bbb">低</text>
+            <text x="78" y="8" font-family="'Kalam',cursive" font-size="8" fill="#bbb" text-anchor="middle">中</text>
+            <text x="148" y="54" font-family="'Kalam',cursive" font-size="8" fill="#bbb" text-anchor="end">高</text>
+          </svg>
+          <div class="gauge-num" id="g-num" style="color:#F0A93D;">—%</div>
+          <div class="gauge-sub">更新見込み</div>
+        </div>
+
+        <div class="divider"></div>
+        <div style="font-family:'Kalam',cursive;font-size:10.5px;color:#8a1010;font-weight:700;margin-bottom:3px;">⚠ 放置した場合</div>
+        <div class="bt-sm" id="s6-1m" style="color:#cc2020;margin-bottom:3px;"></div>
+        <div class="bt-sm" id="s6-3m" style="color:#cc2020;margin-bottom:5px;"></div>
+        <div class="divider"></div>
+        <div class="bt-xs" id="s6-risk" style="color:#555;"></div>
+      </div>
+
+      <!-- 過去事例 -->
+      <div class="box b-purple" style="padding:8px 10px;">
+        <div class="btitle" style="font-size:13px;margin-bottom:5px;">
+          <span style="font-size:14px;">📚</span> 過去の成功事例
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div style="background:rgba(255,255,255,.5);border-radius:3px;padding:5px 7px;border:1px solid rgba(0,0,0,.08);">
+            <div style="font-family:'Caveat',cursive;font-size:11px;font-weight:700;color:#2ECC8A;margin-bottom:2px;">✓ 野村不動産 '25.9</div>
+            <div class="bt-xs">CTA文言変更 → CV率 +0.8%</div>
+          </div>
+          <div style="background:rgba(255,255,255,.5);border-radius:3px;padding:5px 7px;border:1px solid rgba(0,0,0,.08);">
+            <div style="font-family:'Caveat',cursive;font-size:11px;font-weight:700;color:#2ECC8A;margin-bottom:2px;">✓ NTT東日本 '25.6</div>
+            <div class="bt-xs">KW設計変更 → CV +35%（PV -20%）</div>
+          </div>
+          <div style="background:rgba(255,255,255,.5);border-radius:3px;padding:5px 7px;border:1px solid rgba(0,0,0,.08);">
+            <div style="font-family:'Caveat',cursive;font-size:11px;font-weight:700;color:#2ECC8A;margin-bottom:2px;">✓ SBI証券 '25.3</div>
+            <div class="bt-xs">KW整理 → 広告費 -15%、SEO順位↑</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /grid-main -->
+
+  <!-- CAUSAL CHAIN BOTTOM -->
+  <div style="margin-top:11px;">
+    <div style="font-family:'Caveat',cursive;font-size:13px;color:#888;text-align:center;margin-bottom:6px;">▼ 因果連鎖サマリー（Why1 → Why2 → 根本原因 ⟹ 実行策）</div>
+    <div class="chain-row">
+      <div class="sticky s-yellow" style="flex:1;min-width:100px;text-align:center;font-size:11px;" id="c1">Why1</div>
+      <div class="chain-arr">→</div>
+      <div class="sticky s-blue" style="flex:1;min-width:100px;text-align:center;font-size:11px;" id="c2">Why2</div>
+      <div class="chain-arr">→</div>
+      <div class="sticky s-red" style="flex:1;min-width:100px;text-align:center;font-size:11px;" id="c3">根本原因</div>
+      <div class="chain-arr2">⟹</div>
+      <div class="sticky s-green" style="flex:1.2;min-width:120px;text-align:center;font-size:11.5px;font-weight:700;" id="ca">実行策</div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="legend">
+    <div class="leg-logo">DI CRM</div>
+    <div class="leg-flow">
+      <span style="color:#3D8EF0;">現状把握</span><span style="color:#aaa;margin:0 2px;">→</span>
+      <span style="color:#F0A93D;">ギャップ</span><span style="color:#aaa;margin:0 2px;">→</span>
+      <span style="color:#E85C5C;">問題特定</span><span style="color:#aaa;margin:0 2px;">→</span>
+      <span style="color:#2ECC8A;">判断</span><span style="color:#aaa;margin:0 2px;">→</span>
+      <span style="color:#3D8EF0;">行動</span><span style="color:#aaa;margin:0 2px;">→</span>
+      <span style="color:#E85C5C;">予測</span><span style="color:#aaa;margin:0 2px;">→</span>
+      <span style="color:#666;">手段</span><span style="color:#aaa;margin:0 2px;">→</span>
+      <span style="color:#9B6CF0;">学習</span>
+      <span style="color:#aaa;margin-left:8px;">──</span>
+      <span style="margin-left:6px;color:#888;">目的ドリブン思考（図10-1準拠）</span>
+    </div>
+    <div style="color:#aaa;" id="ft-date">—</div>
+  </div>
+
+</div><!-- wb-body -->
+</div><!-- wb -->
+</div><!-- outer -->
+
+<script>
+var CLIENTS={
+  c1:{name:"三菱UFJフィナンシャル",pm:"田中 太郎",rs:80,days:28,amt:3200000,kpi:.64},
+  c2:{name:"NTT東日本",          pm:"佐藤 花子",rs:60,days:14,amt:2800000,kpi:.72},
+  c5:{name:"SBI証券",            pm:"田中 太郎",rs:40,days:25,amt:2000000,kpi:.61},
+  c4:{name:"ソニーネットワーク",  pm:"高橋 二郎",rs:20,days:74,amt:2400000,kpi:.78},
+  c3:{name:"野村不動産",          pm:"鈴木 一郎",rs:0, days:62,amt:1800000,kpi:.90},
+  c6:{name:"アットホーム",        pm:"山田 三郎",rs:0, days:571,amt:1200000,kpi:.93},
+};
+
+var DEMO={
+  c1:{
+    q11:"EC事業の新規顧客獲得をオーガニック検索で加速したい。競合他社と差をつけるためSEOに投資している。",
+    q2c:"キーワード順位は改善傾向にあるが、LPのCV率が低い。訴求メッセージがターゲット像とズレている可能性。",
+    q3p:"オーガニック集客KWが「情報収集型」に偏っており、CV意欲の高いユーザーに届いていない構造的問題。",
+    w1:"LPへの流入はあるが、CVに至らない",
+    w2:"集客KWの検索意図とLP訴求がズレている",
+    w3:"SEOのKW設計が検索ボリューム優先でCV逆算になっていない",
+    a1:"比較検討型KWへの記事リライト",e1:"高",w1c:"中",
+    a2:"LPのCTA文言・FV刷新",e2:"高",w2c:"小",
+    a3:"A/Bテストツール導入",e3:"中",w3c:"大",
+    notdo:"SNS広告新規出稿（今期は対象外）",
+    pri:"LPファーストビュー訴求文とCTAボタン文言の刷新（CV率1.2%→2.0%）",
+    t1:"LPヒートマップ分析・離脱ポイント特定",t1w:"佐藤",t1d:"2026-03-12",
+    n1:"新CTA文言3案の作成とクライアント提案",n1w:"田中",n1d:"2026-03-17",
+    c1:"LP改修後のCV率計測（GA4）",c1w:"田中",c1d:"2026-04-02",
+    r1m:"KPI未達3ヶ月連続 → クライアントから見直し要求が来る",
+    r3m:"契約更新拒否 → 売上損失 3,840万円/年",
+    rtop:"今月中に成果レポート＋改善プランをセットで提出し、更新交渉の主導権を取る",
+    prob:35,
+    ena:"GA4行動分析データ取得済み・LP改修の社内リソースあり・競合LP事例リサーチ済み",
+    msg:"先月のCV数は目標を下回りましたが原因特定済み。来月末までに20%改善できる見通しです。",
+    lev:"野村不動産でCTA文言変更だけでCV率+0.8%改善した事例。今回も同アプローチが有効。",
+    nq:"LP改修の効果はどの程度持続するか？1ヶ月後に再計測する。",
+  },
+  c2:{
+    q11:"法人向けクラウドサービスの問い合わせ数を前年比150%に引き上げることが最大目標。",
+    q2c:"セッション数は増加傾向だが、問い合わせフォームへの誘導率が低い。コンテンツが情報提供止まりになっている。",
+    q3p:"コンテンツがTOF（認知）に偏っており、検討フェーズのユーザーを次ステップへ誘導できていない構造的問題。",
+    w1:"問い合わせCV率が低い（0.4%）",
+    w2:"コンテンツに資料請求・デモ申込へのCTAが少ない",
+    w3:"KW設計がSEO順位最適化に偏り、CVパスが設計されていない",
+    a1:"ミドルファネルコンテンツ追加",e1:"高",w1c:"中",
+    a2:"既存記事へのCTAバナー設置",e2:"高",w2c:"小",
+    a3:"WP DL用LP新規制作",e3:"中",w3c:"大",
+    notdo:"SNS運用（担当リソース不足のため今期は外す）",
+    pri:"既存上位記事10本へのCTAバナー設置（工数小・即効性高）",
+    t1:"上位記事10本のCTA設置箇所の選定",t1w:"佐藤",t1d:"2026-03-13",
+    n1:"CTAバナーデザイン制作・クライアント確認",n1w:"佐藤",n1d:"2026-03-18",
+    c1:"CTA設置後のCR・CV率計測",c1w:"佐藤",c1d:"2026-04-01",
+    r1m:"契約終了14日前。更新交渉が始まらないまま期限を迎える可能性。",
+    r3m:"契約終了 → 売上損失 3,360万円/年。競合乗り換えリスク高。",
+    rtop:"今週中に成果レポート＋改善プランを提出し、来週アポを取って更新条件を確認する。",
+    prob:55,
+    ena:"コンテンツ制作リソースあり・GA4ユーザー行動分析済み・上位記事のABテスト環境あり",
+    msg:"残り日数が迫っていますが、具体的な改善プランを準備しました。来週ご説明の機会をいただけますか？",
+    lev:"SBI証券案件で記事へのCTA追加だけでCV率0.3→0.8%に改善した事例がある。",
+    nq:"更新交渉の成否に関わらず、コンテンツCV設計の標準化テンプレートを社内に作ること。",
+  }
+};
+["c5","c4","c3","c6"].forEach(function(k){DEMO[k]=DEMO.c1;});
+
+function $id(id){return document.getElementById(id);}
+
+function render(){
+  var cid=($id("csel").value);
+  var c=CLIENTS[cid];
+  var d=DEMO[cid];
+  var today=new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric"});
+  var kpip=(c.kpi*100).toFixed(0)+"%";
+  var kpiC=c.kpi>=.85?"#2ECC8A":c.kpi>=.70?"#F0A93D":"#E85C5C";
+  var dayC=c.days<=30?"#E85C5C":c.days<=60?"#F0A93D":"#2ECC8A";
+  var scC =c.rs>=60?"#E85C5C":c.rs>=30?"#F0A93D":"#2ECC8A";
+
+  // header
+  $id("h-name").textContent=c.name;
+  $id("h-pm").textContent=c.pm;
+  $id("h-date").textContent=today+" 生成";
+  $id("ft-date").textContent="Generated: "+today;
+
+  // step1
+  $id("s1-score").textContent=c.rs+"pt"; $id("s1-score").style.color=scC;
+  $id("s1-days").textContent=c.days+"日"; $id("s1-days").style.color=dayC;
+  $id("s1-kpi").textContent=kpip; $id("s1-kpi").style.color=kpiC;
+  $id("s1-purpose").textContent=d.q11;
+  $id("s1-monthly").textContent="¥"+(c.amt/10000).toFixed(0)+"万";
+  $id("s1-yearly").textContent="¥"+(c.amt*12/10000).toFixed(0)+"万/年";
+
+  // step2
+  $id("s2-fill").style.width=Math.min(c.kpi*100,100)+"%";
+  $id("s2-fill").style.background=kpiC;
+  $id("s2-val").textContent=kpip+" 達成（目標比 "+(c.kpi>=1?"+":"")+((c.kpi-1)*100).toFixed(0)+"% ）";
+  $id("s2-val").style.color=kpiC;
+  $id("s2-cause").textContent=d.q2c;
+
+  // step3
+  $id("s3-prob").textContent=d.q3p;
+  $id("s3-why").innerHTML=[
+    {label:"Why1",cls:"why-b",txt:d.w1},
+    {label:"Why2",cls:"why-b w2",txt:d.w2},
+    {label:"Why3",cls:"why-b w3",txt:d.w3},
+  ].map(function(x){
+    return'<div class="why-row"><div class="'+x.cls+'">'+x.label+'</div><div class="bt-sm">'+x.txt+'</div></div>';
+  }).join("");
+
+  // step4
+  $id("s4-pri").textContent=d.pri;
+  $id("s4-not").textContent=d.notdo;
+  var ef={"高":"oc-g","中":"oc-a","低":"oc-r"};
+  var wk={"大":"oc-r","中":"oc-a","小":"oc-g"};
+  $id("s4-opts").innerHTML=[
+    {n:"案1",a:d.a1,e:d.e1,w:d.w1c},
+    {n:"案2",a:d.a2,e:d.e2,w:d.w2c},
+    {n:"案3",a:d.a3,e:d.e3,w:d.w3c},
+  ].filter(function(o){return!!o.a;}).map(function(o){
+    return'<div class="opt-c"><div class="opt-name">'+o.n+": "+o.a+'</div><div class="opt-chips"><span class="oc '+(ef[o.e]||"oc-a")+'">効果:'+o.e+'</span><span class="oc '+(wk[o.w]||"oc-a")+'">工数:'+o.w+'</span></div></div>';
+  }).join("");
+
+  // step5
+  var rows=[
+    {t:"TODAY",cls:"t-today",a:d.t1,w:d.t1w,d:d.t1d},
+    {t:"NEXT", cls:"t-next", a:d.n1,w:d.n1w,d:d.n1d},
+    {t:"CHECK",cls:"t-check",a:d.c1,w:d.c1w,d:d.c1d},
+  ].filter(function(r){return!!r.a;});
+  $id("s5-rows").innerHTML=rows.map(function(r){
+    return'<tr><td class="'+r.cls+'">'+r.t+'</td><td>'+r.a+'</td><td>'+r.w+'</td><td>'+r.d+'</td></tr>';
+  }).join("")||'<tr><td colspan="4" style="text-align:center;color:#aaa;">データなし</td></tr>';
+
+  // step6
+  var prob=d.prob||50;
+  $id("g-num").textContent=prob+"%";
+  $id("g-num").style.color=prob>=70?"#2ECC8A":prob>=40?"#F0A93D":"#E85C5C";
+  var arc=$id("garc");
+  if(arc){var dash=164;arc.style.strokeDashoffset=dash*(1-prob/100);arc.style.stroke=prob>=70?"#2ECC8A":prob>=40?"#F0A93D":"#E85C5C";}
+  $id("s6-1m").textContent="1ヶ月後: "+d.r1m;
+  $id("s6-3m").textContent="3ヶ月後: "+d.r3m;
+  $id("s6-risk").textContent="対処方針: "+d.rtop;
+
+  // step7
+  $id("s7-ena").textContent=d.ena;
+  $id("s7-msg").textContent="「"+d.msg+"」";
+
+  // step8
+  $id("s8-lev").textContent=d.lev;
+  $id("s8-nq").textContent=d.nq;
+
+  // causal chain
+  $id("c1").textContent=d.w1;
+  $id("c2").textContent=d.w2;
+  $id("c3").textContent=d.w3;
+  $id("ca").textContent=d.pri;
+}
+
+// PNG download
+function dlPng(){
+  var cid=$id("csel").value;
+  var cname=CLIENTS[cid].name;
+  var today=new Date().toISOString().slice(0,10);
+  var sw=$id("spin-wrap");
+  var btn=document.querySelector(".btn-dl");
+  sw.style.display="flex"; btn.style.opacity=".5"; btn.style.pointerEvents="none";
+
+  html2canvas(document.getElementById("wb"),{
+    scale:2,useCORS:true,backgroundColor:"#f6f1e9",logging:false
+  }).then(function(canvas){
+    var a=document.createElement("a");
+    a.download="DI_CRM_plan_"+cname+"_"+today+".png";
+    a.href=canvas.toDataURL("image/png",1.0);
+    a.click();
+    sw.style.display="none"; btn.style.opacity="1"; btn.style.pointerEvents="";
+  }).catch(function(e){
+    alert("生成エラー: "+e.message);
+    sw.style.display="none"; btn.style.opacity="1"; btn.style.pointerEvents="";
+  });
+}
+
+render();
+</script>
+</body>
+</html>

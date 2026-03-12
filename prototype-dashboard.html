@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DI CRM — 戦略ダッシュボード</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+JP:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_common.css">
+<style>
+body { overflow-x: hidden; }
+
+.period-btn {
+  display:flex;align-items:center;gap:6px;
+  background:var(--surface2);border:1px solid var(--border2);
+  border-radius:6px;padding:5px 12px;
+  font-size:11px;color:var(--muted2);cursor:pointer;
+  font-family:'DM Mono',monospace;transition:all 0.15s;
+}
+.period-btn.active{border-color:var(--blue-border);color:var(--blue);background:var(--blue-dim);}
+.period-btn:hover{color:var(--text);}
+
+/* alert */
+.alert-banner{
+  display:flex;align-items:center;gap:10px;
+  background:rgba(240,169,61,0.06);border:1px solid rgba(240,169,61,0.2);
+  border-radius:8px;padding:9px 14px;
+  font-size:11px;color:var(--amber);margin-bottom:18px;
+}
+
+/* KGI row */
+.kgi-row{
+  display:grid;grid-template-columns:200px 1fr 200px;
+  gap:12px;margin-bottom:18px;align-items:stretch;
+}
+.kgi-main{
+  background:linear-gradient(135deg,rgba(61,142,240,0.12),rgba(155,108,240,0.08));
+  border:1px solid var(--blue-border);border-radius:10px;
+  padding:14px 18px;display:flex;align-items:center;gap:14px;
+}
+.kgi-icon{font-size:28px;flex-shrink:0;}
+.kgi-label{font-size:9px;font-family:'DM Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted2);margin-bottom:4px;}
+.kgi-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--blue);}
+.kgi-sub{font-size:10px;color:var(--muted2);margin-top:2px;}
+.kgi-side{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+.kgi-side-label{font-size:9px;font-family:'DM Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted2);margin-bottom:8px;}
+.kgi-side-items{display:flex;flex-direction:column;gap:6px;}
+.kgi-side-item{display:flex;justify-content:space-between;align-items:center;font-size:11px;}
+.kgi-side-item .l{color:var(--muted2);}
+.kgi-side-item .v{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;}
+
+/* phase strip */
+.phase-strip{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:16px 20px;margin-bottom:18px;
+}
+.phase-strip-title{
+  font-size:10px;font-family:'DM Mono',monospace;letter-spacing:0.1em;
+  text-transform:uppercase;color:var(--muted2);margin-bottom:12px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.phase-track{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;position:relative;
+}
+.phase-track::before{
+  content:'';position:absolute;top:22px;left:12.5%;right:12.5%;
+  height:2px;background:linear-gradient(90deg,var(--green) 0%,var(--blue) 50%,var(--muted) 100%);
+  z-index:0;
+}
+.phase-card{
+  position:relative;z-index:1;border-radius:8px;border:1px solid var(--border2);
+  padding:11px 13px;background:var(--surface2);cursor:pointer;transition:all 0.15s;
+}
+.phase-card:hover{border-color:var(--border2);background:var(--surface3);}
+.phase-card.current{background:var(--blue-dim);border-color:var(--blue-border);}
+.phase-card.done{background:rgba(46,204,138,0.05);border-color:rgba(46,204,138,0.2);}
+.phase-num{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.08em;margin-bottom:3px;}
+.phase-card.done .phase-num{color:var(--green);}
+.phase-card.current .phase-num{color:var(--blue);}
+.phase-card .phase-num{color:var(--muted2);}
+.phase-period{font-size:9px;font-family:'DM Mono',monospace;color:var(--muted);margin-bottom:5px;}
+.phase-goal{font-size:11px;font-weight:500;line-height:1.4;margin-bottom:6px;}
+.phase-card.done .phase-goal{color:var(--green);}
+.phase-card.current .phase-goal{color:var(--text);}
+.phase-card .phase-goal{color:var(--muted2);}
+.phase-items{font-size:10px;color:var(--muted2);line-height:1.7;padding:0;margin:0;}
+.phase-items li{list-style:none;padding-left:10px;position:relative;}
+.phase-items li::before{content:'·';position:absolute;left:0;color:var(--muted);}
+.phase-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:9px;font-family:'DM Mono',monospace;
+  padding:2px 7px;border-radius:3px;margin-top:6px;
+}
+.phase-badge.done{background:rgba(46,204,138,0.1);color:var(--green);border:1px solid rgba(46,204,138,0.2);}
+.phase-badge.now{background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue-border);}
+.phase-progress{margin-top:10px;height:3px;border-radius:2px;background:rgba(255,255,255,0.05);overflow:hidden;}
+.phase-progress-fill{height:100%;border-radius:2px;}
+
+/* strategy matrix */
+.strategy-matrix{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;overflow:hidden;margin-bottom:18px;
+}
+.sm-header{
+  padding:10px 14px;border-bottom:1px solid var(--border);
+  display:grid;grid-template-columns:44px 126px 1fr 1fr 1fr 72px;
+  font-size:9px;font-family:'DM Mono',monospace;
+  letter-spacing:0.1em;text-transform:uppercase;color:var(--muted2);
+}
+.sm-category{
+  background:rgba(255,255,255,0.015);border-bottom:1px solid var(--border);
+  padding:5px 14px;font-size:9px;font-family:'DM Mono',monospace;
+  letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);
+  display:flex;align-items:center;gap:8px;
+}
+.sm-cat-bar{flex:1;height:1px;background:var(--border);}
+.sm-row{
+  display:grid;grid-template-columns:44px 126px 1fr 1fr 1fr 72px;
+  border-bottom:1px solid rgba(255,255,255,0.03);
+  transition:background 0.12s;cursor:pointer;
+}
+.sm-row:last-child{border-bottom:none;}
+.sm-row:hover{background:rgba(255,255,255,0.015);}
+.sm-row.selected{background:rgba(61,142,240,0.04);}
+.sm-row.sub{background:rgba(255,255,255,0.005);}
+.sm-cell{
+  padding:9px 12px;border-right:1px solid rgba(255,255,255,0.03);
+  font-size:11px;line-height:1.5;
+}
+.sm-cell:last-child{border-right:none;}
+.sm-kpi-num{
+  font-family:'DM Mono',monospace;font-size:9px;
+  padding:11px 8px;color:var(--muted);
+  text-align:center;
+}
+.sm-kpi-name{
+  padding:9px 12px;font-size:11px;font-weight:500;color:var(--text);
+  display:flex;flex-direction:column;gap:2px;
+}
+.sm-kpi-name .tag{font-size:9px;font-family:'DM Mono',monospace;color:var(--muted2);}
+.sm-row.sub .sm-kpi-name{
+  font-weight:400;color:var(--muted2);font-size:11px;
+  padding-left:20px;
+}
+.sm-row.sub .sm-kpi-num{color:transparent;}
+.sm-asis{color:var(--muted2);}
+.sm-tobe{color:var(--text);}
+.sm-gap{color:var(--muted2);}
+.mk{display:inline-block;font-family:'DM Mono',monospace;font-size:9px;
+  padding:1px 4px;border-radius:2px;margin-right:4px;vertical-align:middle;}
+.mk-a{background:var(--amber-dim);color:var(--amber);}
+.mk-t{background:var(--green-dim);color:var(--green);}
+.mk-g{background:var(--blue-dim);color:var(--blue);}
+.sm-pri{display:flex;align-items:center;justify-content:center;}
+.pri-dot{width:9px;height:9px;border-radius:50%;}
+.pri-A{background:var(--red);}
+.pri-B{background:var(--amber);}
+.pri-C{background:var(--blue);}
+.pri-D{background:var(--muted);}
+.legend-bar{
+  display:flex;gap:16px;align-items:center;
+  padding:9px 14px;border-top:1px solid var(--border);
+  font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;
+}
+.li{display:flex;align-items:center;gap:5px;}
+.ld{width:7px;height:7px;border-radius:50%;}
+
+/* bottom */
+.bottom-two-col{display:grid;grid-template-columns:1fr 340px;gap:14px;}
+.act-item{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+.act-item:last-child{border:none;padding-bottom:0;}
+.act-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.act-text{font-size:12px;line-height:1.5;color:var(--text);}
+.act-meta{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;margin-top:2px;}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="logo-mark">DI</div>DI CRM</div>
+  <div class="sidebar-section">Main</div>
+  <a href="prototype-dashboard.html" class="nav-item active"><span class="nav-icon">▦</span> ダッシュボード</a>
+  <a href="prototype-projects.html" class="nav-item"><span class="nav-icon">◈</span> 案件管理</a>
+  <a href="prototype-clients.html" class="nav-item"><span class="nav-icon">◉</span> クライアント</a>
+  <div class="sidebar-section">Reports</div>
+  <a href="prototype-report.html" class="nav-item"><span class="nav-icon">⊞</span> レポート生成</a>
+  <a href="prototype-library.html" class="nav-item"><span class="nav-icon">⊟</span> 提案書・資料</a>
+  <div class="sidebar-section">Analysis</div>
+  <a href="prototype-pipeline.html" class="nav-item"><span class="nav-icon">📈</span> パイプライン分析</a>
+  <a href="prototype-team.html" class="nav-item"><span class="nav-icon">👥</span> 工数・稼働</a>
+  <div class="sidebar-section">Admin</div>
+  <a href="prototype-alerts.html" class="nav-item"><span class="nav-icon">🔔</span> 更新アラート</a>
+  <a href="prototype-index.html" class="nav-item"><span class="nav-icon">⊛</span> インデックス</a>
+  <div class="sidebar-bottom">
+    <div class="user-chip">
+      <div class="user-avatar">山</div>
+      <div><div class="user-name">山田 拓也</div><div class="user-role">営業マネージャー</div></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+<div class="topbar">
+  <div class="topbar-title">事業課題と戦略マップ</div>
+  <div class="topbar-right">
+    <button class="period-btn active">2026 Q1</button>
+    <button class="period-btn">年次</button>
+    <a href="prototype-alerts.html" class="btn btn-ghost">🔔 アラート 3件</a>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- alert -->
+  <div class="alert-banner">
+    ⚠ 要対応：三菱UFJ（残28日）/ NTT東日本（残14日）/ SBI証券（残25日）
+    <a href="prototype-alerts.html" style="margin-left:auto;font-size:10px;font-family:'DM Mono',monospace;color:var(--amber);">更新アラートへ →</a>
+  </div>
+
+  <!-- KGI -->
+  <div class="kgi-row">
+    <div class="kgi-side">
+      <div class="kgi-side-label">マーケKGI</div>
+      <div class="kgi-side-items">
+        <div class="kgi-side-item"><span class="l">リード獲得</span><span class="v" style="color:var(--amber);">12件 / 20件</span></div>
+        <div class="kgi-side-item"><span class="l">成約率</span><span class="v" style="color:var(--green);">38%</span></div>
+        <div class="kgi-side-item"><span class="l">LPO CVR</span><span class="v" style="color:var(--amber);">2.1%</span></div>
+        <div class="kgi-side-item"><span class="l">SNS商談化率</span><span class="v" style="color:var(--muted2);">—</span></div>
+      </div>
+    </div>
+    <div class="kgi-main">
+      <div class="kgi-icon">🎯</div>
+      <div>
+        <div class="kgi-label">全体KGI — 月次売上</div>
+        <div class="kgi-val">¥38.4M <span style="font-size:13px;color:var(--muted2);">/ ¥42M目標</span></div>
+        <div class="kgi-sub">達成率 91% ── 前月比 +12.4% ── Q1着地予測 ¥116M</div>
+      </div>
+    </div>
+    <div class="kgi-side">
+      <div class="kgi-side-label">営業KGI</div>
+      <div class="kgi-side-items">
+        <div class="kgi-side-item"><span class="l">新規受注</span><span class="v" style="color:var(--green);">6件 / 8件</span></div>
+        <div class="kgi-side-item"><span class="l">継続率（件数）</span><span class="v" style="color:var(--green);">78%</span></div>
+        <div class="kgi-side-item"><span class="l">継続率（売上）</span><span class="v" style="color:var(--amber);">82%</span></div>
+        <div class="kgi-side-item"><span class="l">平均商談期間</span><span class="v" style="color:var(--red);">42日 ⚠</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- フェーズロードマップ -->
+  <div class="phase-strip">
+    <div class="phase-strip-title">
+      <span>実行フェーズ（3ヶ月サイクル）</span>
+      <span style="color:var(--blue);">現在：PHASE1 — マーケティング施策実行</span>
+    </div>
+    <div class="phase-track">
+      <div class="phase-card done">
+        <div class="phase-num">PHASE 0</div>
+        <div class="phase-period">2025.9〜2025.11</div>
+        <div class="phase-goal">戦略設計・KGI/KPI設計</div>
+        <ul class="phase-items">
+          <li>マーケティングロードマップ</li>
+          <li>KGI/KPI設計完了</li>
+          <li>ターゲット・ペルソナ確定</li>
+        </ul>
+        <div class="phase-badge done">✓ 完了</div>
+        <div class="phase-progress"><div class="phase-progress-fill" style="width:100%;background:var(--green)"></div></div>
+      </div>
+      <div class="phase-card current">
+        <div class="phase-num">PHASE 1</div>
+        <div class="phase-period">2025.12〜2026.2</div>
+        <div class="phase-goal">マーケティング施策実行</div>
+        <ul class="phase-items">
+          <li>各チャネルCPA検証</li>
+          <li>HP・LP改善（実装）</li>
+          <li>事例コンテンツ制作</li>
+          <li>広告運用・施策最適化</li>
+        </ul>
+        <div class="phase-badge now">▶ 実行中 68%</div>
+        <div class="phase-progress"><div class="phase-progress-fill" style="width:68%;background:var(--blue)"></div></div>
+      </div>
+      <div class="phase-card">
+        <div class="phase-num">PHASE 2</div>
+        <div class="phase-period">2026.3〜2026.5</div>
+        <div class="phase-goal">施策の見直し・勝ちパターン検証</div>
+        <ul class="phase-items">
+          <li>施策効果の検証・改善</li>
+          <li>LINE/メルマガ運用開始</li>
+          <li>インサイドセールス強化</li>
+        </ul>
+        <div class="phase-progress"><div class="phase-progress-fill" style="width:0%;background:var(--muted)"></div></div>
+      </div>
+      <div class="phase-card">
+        <div class="phase-num">PHASE 3</div>
+        <div class="phase-period">2026.6〜2026.8</div>
+        <div class="phase-goal">勝ちパターン確立・売上最大化</div>
+        <ul class="phase-items">
+          <li>各領域の勝ちパターン確立</li>
+          <li>フィールドセールス展開</li>
+          <li>マーケ全体強化</li>
+        </ul>
+        <div class="phase-progress"><div class="phase-progress-fill" style="width:0%;background:var(--muted)"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 戦略マトリクス -->
+  <div class="strategy-matrix">
+    <div class="sm-header">
+      <div></div>
+      <div>KPI / 課題領域</div>
+      <div style="color:var(--amber);">ASIS（現状）</div>
+      <div style="color:var(--green);">TOBE（目標）</div>
+      <div style="color:var(--blue);">GAP / アクション</div>
+      <div style="text-align:center;">優先度</div>
+    </div>
+
+    <div class="sm-category">戦略<div class="sm-cat-bar"></div></div>
+
+    <div class="sm-row selected" onclick="sel(this)">
+      <div class="sm-cell sm-kpi-num">KPI1</div>
+      <div class="sm-cell sm-kpi-name">会社のあるべき姿<span class="tag">事業戦略</span></div>
+      <div class="sm-cell sm-asis"><span class="mk mk-a">AS</span>5年後ビジョンと既存事業の定量目標が曖昧</div>
+      <div class="sm-cell sm-tobe"><span class="mk mk-t">TO</span>事業・組織・財務の理想状態が全員に共有されている</div>
+      <div class="sm-cell sm-gap"><span class="mk mk-g">→</span>ビジョンのブレイクダウン／アクション優先順位の実行計画</div>
+      <div class="sm-cell sm-pri"><div class="pri-dot pri-A"></div></div>
+    </div>
+
+    <div class="sm-row" onclick="sel(this)">
+      <div class="sm-cell sm-kpi-num">KPI2</div>
+      <div class="sm-cell sm-kpi-name">マーケティング戦略<span class="tag">Why DI / サービス定義</span></div>
+      <div class="sm-cell sm-asis"><span class="mk mk-a">AS</span>Why DIが言語化されていない。選ばれる理由が曖昧</div>
+      <div class="sm-cell sm-tobe"><span class="mk mk-t">TO</span>お客様に満足されるサービスとマーケ〜セールスフローが整備</div>
+      <div class="sm-cell sm-gap"><span class="mk mk-g">→</span>選ばれる理由の言語化／マーケ戦略プロセスの実施</div>
+      <div class="sm-cell sm-pri"><div class="pri-dot pri-A"></div></div>
+    </div>
+
+    <div class="sm-category">施策実行<div class="sm-cat-bar"></div></div>
+
+    <div class="sm-row" onclick="sel(this)">
+      <div class="sm-cell sm-kpi-num">KPI3</div>
+      <div class="sm-cell sm-kpi-name">マーケ・セールス施策<span class="tag">リード〜受注</span></div>
+      <div class="sm-cell sm-asis"><span class="mk mk-a">AS</span>インバウンドKPI未設定。クロージングが属人化</div>
+      <div class="sm-cell sm-tobe"><span class="mk mk-t">TO</span>Web経由の集客が仕組み化／営業が再現性をもって機能</div>
+      <div class="sm-cell sm-gap"><span class="mk mk-g">→</span>インバウンドマーケ構築／セールス研修・スクリプト整備</div>
+      <div class="sm-cell sm-pri"><div class="pri-dot pri-A"></div></div>
+    </div>
+
+    <div class="sm-row sub" onclick="sel(this)">
+      <div class="sm-cell sm-kpi-num"></div>
+      <div class="sm-cell sm-kpi-name">KPI3-1 マーケティング</div>
+      <div class="sm-cell sm-asis"><span class="mk mk-a">AS</span>LINE・YouTube経由の集客インバウンドKPI未設定</div>
+      <div class="sm-cell sm-tobe"><span class="mk mk-t">TO</span>Web経由の集客が仕組み化。商談ルートが確立</div>
+      <div class="sm-cell sm-gap"><span class="mk mk-g">→</span>インバウンドマーケ構築・LP/SEO強化・CPA計測</div>
+      <div class="sm-cell sm-pri"><div class="pri-dot pri-A"></div></div>
+    </div>
+
+    <div class="sm-row sub" onclick="sel(this)">
+      <div class="sm-cell sm-kpi-num"></div>
+      <div class="sm-cell sm-kpi-name">KPI3-2 セールス</div>
+      <div class="sm-cell sm-asis"><span class="mk mk-a">AS</span>課長以上・特定人物のみクロージング（属人化）</div>
+      <div class="sm-cell sm-tobe"><span class="mk mk-t">TO</span>営業部門が再現性をもって機能している</div>
+      <div class="sm-cell sm-gap"><span class="mk mk-g">→</span>SPIN法研修・トークスクリプト整備・ロープレ実施</div>
+      <div class="sm-cell sm-pri"><div class="pri-dot pri-B"></div></div>
+    </div>
+
+    <div class="sm-category">クライアント継続<div class="sm-cat-bar"></div></div>
+
+    <div class="sm-row" onclick="sel(this)">
+      <div class="sm-cell sm-kpi-num">KPI4</div>
+      <div class="sm-cell sm-kpi-name">継続率向上<span class="tag">解約リスク対策</span></div>
+      <div class="sm-cell sm-asis"><span class="mk mk-a">AS</span>継続率78%（目標90%）。解約予兆の把握が属人化</div>
+      <div class="sm-cell sm-tobe"><span class="mk mk-t">TO</span>解約リスクを定量スコアで可視化。早期介入フロー確立</div>
+      <div class="sm-cell sm-gap"><span class="mk mk-g">→</span>リスクスコア運用開始／更新アラート管理徹底</div>
+      <div class="sm-cell sm-pri"><div class="pri-dot pri-A"></div></div>
+    </div>
+
+    <div class="sm-row" onclick="sel(this)">
+      <div class="sm-cell sm-kpi-num">KPI5</div>
+      <div class="sm-cell sm-kpi-name">提案・レポート品質<span class="tag">成果提示・信頼</span></div>
+      <div class="sm-cell sm-asis"><span class="mk mk-a">AS</span>レポート作成に月次30h超。成果提示が不十分</div>
+      <div class="sm-cell sm-tobe"><span class="mk mk-t">TO</span>レポート工数50%削減。成果が可視化されクライアント満足向上</div>
+      <div class="sm-cell sm-gap"><span class="mk mk-g">→</span>レポート自動生成の整備／提案書ライブラリ活用促進</div>
+      <div class="sm-cell sm-pri"><div class="pri-dot pri-B"></div></div>
+    </div>
+
+    <div class="sm-category">組織・人材<div class="sm-cat-bar"></div></div>
+
+    <div class="sm-row" onclick="sel(this)">
+      <div class="sm-cell sm-kpi-num">KPI6</div>
+      <div class="sm-cell sm-kpi-name">PM育成・採用<span class="tag">組織・人事</span></div>
+      <div class="sm-cell sm-asis"><span class="mk mk-a">AS</span>PM稼働率が偏在（田中132%/高橋68%）。採用計画未策定</div>
+      <div class="sm-cell sm-tobe"><span class="mk mk-t">TO</span>全PM 85〜105%稼働。採用計画でボトルネックを先回り解消</div>
+      <div class="sm-cell sm-gap"><span class="mk mk-g">→</span>工数管理ツール運用開始／採用計画策定</div>
+      <div class="sm-cell sm-pri"><div class="pri-dot pri-B"></div></div>
+    </div>
+
+    <div class="sm-row" onclick="sel(this)">
+      <div class="sm-cell sm-kpi-num">KPI7</div>
+      <div class="sm-cell sm-kpi-name">組織体制・評価制度<span class="tag">MVV・キャリア</span></div>
+      <div class="sm-cell sm-asis"><span class="mk mk-a">AS</span>MVV未浸透。評価基準が曖昧でキャリアパスが見えない</div>
+      <div class="sm-cell sm-tobe"><span class="mk mk-t">TO</span>DI で働く人のキャリアロードマップが描けている状態</div>
+      <div class="sm-cell sm-gap"><span class="mk mk-g">→</span>MVV策定・浸透活動／評価制度設計</div>
+      <div class="sm-cell sm-pri"><div class="pri-dot pri-C"></div></div>
+    </div>
+
+    <div class="sm-category">財務・経営<div class="sm-cat-bar"></div></div>
+
+    <div class="sm-row" onclick="sel(this)">
+      <div class="sm-cell sm-kpi-num">KPI8</div>
+      <div class="sm-cell sm-kpi-name">財務管理<span class="tag">財務・経営企画</span></div>
+      <div class="sm-cell sm-asis"><span class="mk mk-a">AS</span>会計業務が外部依存。財務数値のリアルタイム把握が困難</div>
+      <div class="sm-cell sm-tobe"><span class="mk mk-t">TO</span>会計業務の内製化。財務レバレッジを活用できる状態</div>
+      <div class="sm-cell sm-gap"><span class="mk mk-g">→</span>財務内製化に向けた育成／財務実績づくり</div>
+      <div class="sm-cell sm-pri"><div class="pri-dot pri-C"></div></div>
+    </div>
+
+    <div class="legend-bar">
+      <span style="color:var(--muted);">優先度：</span>
+      <div class="li"><div class="ld pri-A"></div><span>A — 最優先（今期必達）</span></div>
+      <div class="li"><div class="ld pri-B"></div><span>B — 重要（今期対処）</span></div>
+      <div class="li"><div class="ld pri-C"></div><span>C — 中期（次期以降）</span></div>
+      <div style="margin-left:auto;font-size:9px;color:var(--muted);">行クリックでハイライト</div>
+    </div>
+  </div>
+
+  <!-- bottom -->
+  <div class="bottom-two-col">
+    <div class="panel">
+      <div class="panel-header">
+        今月の意思決定事項（PHASE1）
+        <span class="panel-sub">次回レビュー 2026/03/31</span>
+      </div>
+      <div class="panel-body">
+        <div class="act-item">
+          <div class="act-dot" style="background:var(--red)"></div>
+          <div><div class="act-text">KGI/KPI進捗振り返り（週次）と改善方針の決定</div><div class="act-meta">毎週月曜 · 山田・佐藤</div></div>
+        </div>
+        <div class="act-item">
+          <div class="act-dot" style="background:var(--amber)"></div>
+          <div><div class="act-text">チャネル別CPAの検証 → 継続／停止の判断</div><div class="act-meta">3/15期限 · 鈴木</div></div>
+        </div>
+        <div class="act-item">
+          <div class="act-dot" style="background:var(--amber)"></div>
+          <div><div class="act-text">HP・LP改善（実装）の優先ページ確定</div><div class="act-meta">3/20期限 · 田中</div></div>
+        </div>
+        <div class="act-item">
+          <div class="act-dot" style="background:var(--blue)"></div>
+          <div><div class="act-text">三菱UFJ・NTT東日本の更新商談スケジュール確定</div><div class="act-meta">3/10期限 · 佐藤</div></div>
+        </div>
+        <div class="act-item">
+          <div class="act-dot" style="background:var(--blue)"></div>
+          <div><div class="act-text">アップセル・クロスセルサービスのテストマーケ開始判断</div><div class="act-meta">3/31期限 · 山田</div></div>
+        </div>
+        <div class="act-item">
+          <div class="act-dot" style="background:var(--muted)"></div>
+          <div><div class="act-text">セールス活動強化 — トークスクリプト最終版確認</div><div class="act-meta">3/25期限 · 高橋</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">最新アクティビティ<span class="panel-sub">直近24時間</span></div>
+      <div class="panel-body" style="padding:12px 16px;">
+        <div class="act-item">
+          <div class="act-dot" style="background:var(--red)"></div>
+          <div><div class="act-text">三菱UFJ — 担当者交代の連絡。リスク上昇</div><div class="act-meta">10分前 · 佐藤</div></div>
+        </div>
+        <div class="act-item">
+          <div class="act-dot" style="background:var(--green)"></div>
+          <div><div class="act-text">沢井製薬 — 月次レポート送付完了</div><div class="act-meta">1時間前 · 鈴木</div></div>
+        </div>
+        <div class="act-item">
+          <div class="act-dot" style="background:var(--blue)"></div>
+          <div><div class="act-text">インフラ新規案件 — 提案書ドラフト作成</div><div class="act-meta">3時間前 · 田中</div></div>
+        </div>
+        <div class="act-item">
+          <div class="act-dot" style="background:var(--amber)"></div>
+          <div><div class="act-text">野村不動産 — 更新アラート発火（残62日）</div><div class="act-meta">昨日 · システム</div></div>
+        </div>
+        <div class="act-item">
+          <div class="act-dot" style="background:var(--green)"></div>
+          <div><div class="act-text">NTT東日本 商談 — 提案書送付・条件交渉へ</div><div class="act-meta">昨日 · 田中</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</main>
+
+<script>
+function sel(el){
+  document.querySelectorAll('.sm-row').forEach(r=>r.classList.remove('selected'));
+  el.classList.add('selected');
+}
+document.querySelectorAll('.period-btn').forEach(b=>b.onclick=function(){
+  document.querySelectorAll('.period-btn').forEach(x=>x.classList.remove('active'));
+  this.classList.add('active');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DI CRM — レポート生成</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+JP:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="_common.css">
+
+<style>
+/* ── sidebar ── */
+
+/* ── main ── */
+.btn-disabled{background:transparent;border-color:var(--border);color:var(--muted);cursor:not-allowed;}
+
+/* ── step indicator ── */
+.step-bar{
+  padding:16px 28px;border-bottom:1px solid var(--border);
+  background:var(--surface);
+  display:flex;align-items:center;gap:0;
+}
+.step-item{
+  display:flex;align-items:center;gap:8px;
+  font-size:11px;color:var(--muted2);
+  padding:0 16px;position:relative;
+}
+.step-item:first-child{padding-left:0;}
+.step-num{
+  width:22px;height:22px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-family:'DM Mono',monospace;
+  border:1px solid var(--muted);flex-shrink:0;
+  transition:all 0.2s;
+}
+.step-item.active .step-num{background:var(--blue);border-color:var(--blue);color:#fff;}
+.step-item.done .step-num{background:var(--green);border-color:var(--green);color:#fff;}
+.step-item.active{color:var(--text);}
+.step-item.done{color:var(--muted2);}
+.step-arrow{color:var(--muted);font-size:12px;margin:0 4px;}
+
+/* ── content ── */
+.content-left{flex:1;min-width:0;}
+.content-right{width:320px;flex-shrink:0;}
+
+/* section */
+.section-title{
+  font-family:'Syne',sans-serif;font-size:13px;font-weight:700;
+  margin-bottom:14px;display:flex;align-items:center;gap:8px;
+}
+.section-badge{
+  font-size:9px;font-family:'DM Mono',monospace;
+  padding:2px 8px;border-radius:4px;
+  background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue-border);
+}
+.section-badge.done{background:var(--green-dim);color:var(--green);border-color:rgba(46,204,138,0.2);}
+
+/* client select list */
+.client-select-list{display:flex;flex-direction:column;gap:6px;margin-bottom:24px;}
+.client-select-item{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 14px;
+  background:var(--surface);border:1px solid var(--border);border-radius:9px;
+  cursor:pointer;transition:all 0.15s;
+}
+.client-select-item:hover{border-color:var(--border2);}
+.client-select-item.selected{border-color:var(--blue-border);background:rgba(61,142,240,0.05);}
+.client-radio{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--border2);flex-shrink:0;transition:all 0.15s;display:flex;align-items:center;justify-content:center;}
+.client-select-item.selected .client-radio{border-color:var(--blue);background:var(--blue);}
+.client-radio-dot{width:6px;height:6px;border-radius:50%;background:#fff;display:none;}
+.client-select-item.selected .client-radio-dot{display:block;}
+.cs-name{flex:1;font-size:13px;font-weight:500;}
+.cs-industry{font-size:9px;padding:2px 7px;border-radius:4px;background:var(--surface3);color:var(--muted2);font-family:'DM Mono',monospace;}
+.cs-score{
+  font-size:10px;font-family:'DM Mono',monospace;
+  padding:3px 9px;border-radius:4px;
+}
+.cs-score.risk{background:var(--red-dim);color:var(--red);border:1px solid rgba(232,92,92,0.2);}
+.cs-score.warn{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(240,169,61,0.2);}
+.cs-score.ok{background:var(--green-dim);color:var(--green);border:1px solid rgba(46,204,138,0.2);}
+
+/* template grid */
+.template-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px;}
+.template-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:9px;
+  padding:14px;cursor:pointer;transition:all 0.15s;
+}
+.template-card:hover{border-color:var(--border2);}
+.template-card.selected{border-color:var(--blue-border);background:rgba(61,142,240,0.05);}
+.tpl-icon{font-size:22px;margin-bottom:8px;}
+.tpl-name{font-size:12px;font-weight:500;margin-bottom:4px;}
+.tpl-desc{font-size:10px;color:var(--muted2);line-height:1.5;}
+.tpl-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;}
+.tpl-tag{font-size:9px;padding:1px 6px;border-radius:3px;background:var(--surface2);color:var(--muted2);font-family:'DM Mono',monospace;}
+
+/* compare toggle */
+.compare-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;margin-bottom:14px;
+}
+.compare-label{font-size:12px;}
+.toggle{
+  width:36px;height:20px;border-radius:10px;background:var(--surface3);
+  position:relative;cursor:pointer;transition:background 0.2s;
+  border:1px solid var(--border2);
+}
+.toggle.on{background:var(--blue);}
+.toggle-knob{
+  width:14px;height:14px;border-radius:50%;background:#fff;
+  position:absolute;top:2px;left:2px;transition:left 0.2s;
+}
+.toggle.on .toggle-knob{left:19px;}
+
+/* preview panel */
+.preview-panel{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  overflow:hidden;position:sticky;top:70px;
+}
+.preview-header{
+  padding:12px 16px;border-bottom:1px solid var(--border);
+  font-family:'Syne',sans-serif;font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.mock-badge{font-size:9px;font-family:'DM Mono',monospace;color:var(--muted2);background:var(--surface2);border:1px solid var(--border2);padding:2px 7px;border-radius:3px;}
+.preview-body{padding:16px;}
+.preview-client{font-size:11px;color:var(--muted2);margin-bottom:4px;}
+.preview-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:14px;}
+.preview-kpi-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.preview-kpi{background:var(--surface2);border-radius:7px;padding:10px 12px;border:1px solid var(--border);}
+.preview-kpi-label{font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:4px;}
+.preview-kpi-val{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;}
+.preview-kpi-change{font-size:9px;margin-top:2px;}
+.preview-kpi-change.up{color:var(--green);}
+.preview-kpi-change.down{color:var(--red);}
+.preview-section-title{font-size:10px;font-weight:600;color:var(--muted2);letter-spacing:0.08em;text-transform:uppercase;font-family:'DM Mono',monospace;margin:12px 0 8px;}
+.preview-bar-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.preview-bar-label{font-size:10px;color:var(--muted2);width:80px;flex-shrink:0;}
+.preview-bar-track{flex:1;height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;}
+.preview-bar-fill{height:100%;border-radius:3px;background:var(--blue);}
+.preview-bar-val{font-size:10px;font-family:'DM Mono',monospace;color:var(--text);min-width:30px;text-align:right;}
+.preview-comment{
+  background:rgba(255,255,255,0.02);border:1px solid var(--border);
+  border-radius:6px;padding:10px 12px;margin-top:12px;
+  font-size:11px;color:var(--muted2);line-height:1.6;
+}
+.preview-footer{
+  padding:12px 16px;border-top:1px solid var(--border);
+  display:flex;gap:8px;
+}
+
+/* step nav */
+.step-nav{display:flex;justify-content:space-between;align-items:center;margin-top:8px;}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="logo-mark">DI</div>DI CRM</div>
+  <div class="sidebar-section">Main</div>
+  <a href="prototype-dashboard.html" class="nav-item"><span class="nav-icon">▦</span> ダッシュボード</a>
+  <a href="prototype-projects.html" class="nav-item"><span class="nav-icon">◈</span> 案件管理</a>
+  <a href="prototype-clients.html" class="nav-item"><span class="nav-icon">◉</span> クライアント</a>
+  <div class="sidebar-section">Reports</div>
+  <a href="prototype-report.html" class="nav-item active"><span class="nav-icon">⊞</span> レポート生成</a>
+  <a href="prototype-library.html" class="nav-item"><span class="nav-icon">⊟</span> 提案書・資料</a>
+  <div class="sidebar-section">Analysis</div>
+  <a href="prototype-pipeline.html" class="nav-item"><span class="nav-icon">📈</span> パイプライン分析</a>
+  <a href="prototype-team.html" class="nav-item"><span class="nav-icon">👥</span> 工数・稼働</a>
+  <div class="sidebar-section">Admin</div>
+  <a href="prototype-alerts.html" class="nav-item"><span class="nav-icon">🔔</span> 更新アラート</a>
+  <a href="prototype-index.html" class="nav-item"><span class="nav-icon">⊛</span> インデックス</a>
+  <div class="sidebar-bottom">
+    <div class="user-chip">
+      <div class="user-avatar">山</div>
+      <div><div class="user-name">山田 拓也</div><div class="user-role">営業マネージャー</div></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title">レポート自動生成</div>
+    <div class="topbar-right">
+      <button class="btn btn-ghost">📋 過去のレポート</button>
+      <button class="btn btn-primary" id="generateBtn" onclick="generate()">📄 PDF生成</button>
+    </div>
+  </div>
+
+  <!-- Step bar -->
+  <div class="step-bar">
+    <div class="step-item done" id="step1-item">
+      <div class="step-num">✓</div>
+      <span>クライアント選択</span>
+    </div>
+    <div class="step-arrow">›</div>
+    <div class="step-item active" id="step2-item">
+      <div class="step-num">2</div>
+      <span>テンプレート選択</span>
+    </div>
+    <div class="step-arrow">›</div>
+    <div class="step-item" id="step3-item">
+      <div class="step-num">3</div>
+      <span>プレビュー・出力</span>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="content-left">
+
+      <!-- STEP 1: クライアント選択 -->
+      <div id="step1" style="display:none;">
+        <div class="section-title">
+          <span>レポート対象クライアントを選択</span>
+          <span class="section-badge">STEP 1</span>
+        </div>
+        <div class="client-select-list">
+          <div class="client-select-item selected" onclick="selectClient(this)">
+            <div class="client-radio"><div class="client-radio-dot"></div></div>
+            <div class="cs-name">三菱UFJフィナンシャル・グループ</div>
+            <span class="cs-industry">金融</span>
+            <span class="cs-score risk">リスク 100pt</span>
+          </div>
+          <div class="client-select-item" onclick="selectClient(this)">
+            <div class="client-radio"><div class="client-radio-dot"></div></div>
+            <div class="cs-name">野村不動産</div>
+            <span class="cs-industry">不動産</span>
+            <span class="cs-score warn">リスク 60pt</span>
+          </div>
+          <div class="client-select-item" onclick="selectClient(this)">
+            <div class="client-radio"><div class="client-radio-dot"></div></div>
+            <div class="cs-name">ソニーネットワークコミュニケーションズ</div>
+            <span class="cs-industry">IT/EC</span>
+            <span class="cs-score warn">リスク 40pt</span>
+          </div>
+          <div class="client-select-item" onclick="selectClient(this)">
+            <div class="client-radio"><div class="client-radio-dot"></div></div>
+            <div class="cs-name">富国生命保険</div>
+            <span class="cs-industry">金融</span>
+            <span class="cs-score ok">リスク 20pt</span>
+          </div>
+          <div class="client-select-item" onclick="selectClient(this)">
+            <div class="client-radio"><div class="client-radio-dot"></div></div>
+            <div class="cs-name">アットホーム</div>
+            <span class="cs-industry">不動産</span>
+            <span class="cs-score ok">リスク 0pt</span>
+          </div>
+        </div>
+        <div class="step-nav">
+          <div></div>
+          <button class="btn btn-primary" onclick="goStep(2)">テンプレート選択へ →</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: テンプレート選択 -->
+      <div id="step2">
+        <div class="section-title">
+          <span>レポートテンプレートを選択</span>
+          <span class="section-badge">STEP 2</span>
+        </div>
+        <div class="compare-row">
+          <div class="compare-label">前月と比較して差分を表示する</div>
+          <div class="toggle on" id="compareToggle" onclick="toggleCompare(this)">
+            <div class="toggle-knob"></div>
+          </div>
+        </div>
+        <div class="template-grid">
+          <div class="template-card selected" onclick="selectTemplate(this)">
+            <div class="tpl-icon">📈</div>
+            <div class="tpl-name">月次SEOレポート</div>
+            <div class="tpl-desc">検索順位・流入数・CVRの推移をまとめた標準フォーマット。金融・不動産クライアントに最適。</div>
+            <div class="tpl-tags">
+              <span class="tpl-tag">SEO</span>
+              <span class="tpl-tag">金融</span>
+              <span class="tpl-tag">不動産</span>
+            </div>
+          </div>
+          <div class="template-card" onclick="selectTemplate(this)">
+            <div class="tpl-icon">📣</div>
+            <div class="tpl-name">デジタル広告レポート</div>
+            <div class="tpl-desc">インプレッション・CPC・CPAの実績と改善提案。広告費の費用対効果を可視化。</div>
+            <div class="tpl-tags">
+              <span class="tpl-tag">AD</span>
+              <span class="tpl-tag">IT/EC</span>
+              <span class="tpl-tag">広告</span>
+            </div>
+          </div>
+          <div class="template-card" onclick="selectTemplate(this)">
+            <div class="tpl-icon">📊</div>
+            <div class="tpl-name">総合マーケティングレポート</div>
+            <div class="tpl-desc">SEO・広告・SNSを統合した経営層向け総合サマリー。KPI達成率を中心に構成。</div>
+            <div class="tpl-tags">
+              <span class="tpl-tag">総合</span>
+              <span class="tpl-tag">経営層向け</span>
+            </div>
+          </div>
+          <div class="template-card" onclick="selectTemplate(this)">
+            <div class="tpl-icon">🔄</div>
+            <div class="tpl-name">更新提案レポート</div>
+            <div class="tpl-desc">成果の振り返りと次期プラン提案をセット。契約更新交渉時に使用。解約リスク高のクライアントに推奨。</div>
+            <div class="tpl-tags">
+              <span class="tpl-tag">更新交渉</span>
+              <span class="tpl-tag">提案</span>
+            </div>
+          </div>
+        </div>
+        <div class="step-nav">
+          <button class="btn btn-ghost" onclick="goStep(1)">← クライアント選択に戻る</button>
+          <button class="btn btn-primary" onclick="goStep(3)">プレビューへ →</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: プレビュー -->
+      <div id="step3" style="display:none;">
+        <div class="section-title">
+          <span>レポートプレビュー</span>
+          <span class="section-badge done">STEP 3</span>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:24px;margin-bottom:14px;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;">
+            <div>
+              <div style="font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:4px;">月次SEOレポート ／ 2026年2月</div>
+              <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;">三菱UFJフィナンシャル・グループ</div>
+              <div style="font-size:11px;color:var(--muted2);margin-top:4px;">作成：山田 拓也  ／  対象期間：2026/02/01〜02/28</div>
+            </div>
+            <div style="font-size:9px;font-family:'DM Mono',monospace;color:var(--muted2);background:var(--surface2);border:1px solid var(--border2);padding:3px 10px;border-radius:4px;">[モック]</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;">
+            <div style="background:var(--surface2);border-radius:8px;padding:12px 14px;border:1px solid var(--border);">
+              <div style="font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:4px;">指名検索流入</div>
+              <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;">42,180</div>
+              <div style="font-size:10px;color:var(--green);margin-top:2px;">↑ +18% 前月比</div>
+            </div>
+            <div style="background:var(--surface2);border-radius:8px;padding:12px 14px;border:1px solid var(--border);">
+              <div style="font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:4px;">KPI達成率</div>
+              <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--red);">68%</div>
+              <div style="font-size:10px;color:var(--red);margin-top:2px;">↓ -12pt 前月比</div>
+            </div>
+            <div style="background:var(--surface2);border-radius:8px;padding:12px 14px;border:1px solid var(--border);">
+              <div style="font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:4px;">1位獲得キーワード</div>
+              <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;">134</div>
+              <div style="font-size:10px;color:var(--green);margin-top:2px;">↑ +11 前月比</div>
+            </div>
+          </div>
+          <div style="font-size:11px;font-weight:600;color:var(--muted2);letter-spacing:0.08em;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:10px;">キーワード順位推移</div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:140px;font-size:10px;color:var(--muted2);">住宅ローン 比較</div>
+              <div style="flex:1;height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;"><div style="width:95%;height:100%;background:var(--green);border-radius:3px;"></div></div>
+              <div style="font-size:10px;font-family:'DM Mono',monospace;width:40px;text-align:right;color:var(--green);">1位</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:140px;font-size:10px;color:var(--muted2);">ネット銀行 おすすめ</div>
+              <div style="flex:1;height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;"><div style="width:88%;height:100%;background:var(--blue);border-radius:3px;"></div></div>
+              <div style="font-size:10px;font-family:'DM Mono',monospace;width:40px;text-align:right;">3位</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:140px;font-size:10px;color:var(--muted2);">資産運用 初心者</div>
+              <div style="flex:1;height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;"><div style="width:72%;height:100%;background:var(--blue);border-radius:3px;"></div></div>
+              <div style="font-size:10px;font-family:'DM Mono',monospace;width:40px;text-align:right;">8位</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:140px;font-size:10px;color:var(--muted2);">外貨預金 リスク</div>
+              <div style="flex:1;height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;"><div style="width:55%;height:100%;background:var(--amber);border-radius:3px;"></div></div>
+              <div style="font-size:10px;font-family:'DM Mono',monospace;width:40px;text-align:right;color:var(--amber);">14位</div>
+            </div>
+          </div>
+          <div style="background:rgba(232,92,92,0.05);border:1px solid rgba(232,92,92,0.15);border-radius:7px;padding:12px 14px;">
+            <div style="font-size:11px;font-weight:600;color:var(--red);margin-bottom:6px;">⚠ 所見・次月提案</div>
+            <div style="font-size:11px;color:var(--muted2);line-height:1.7;">KPI達成率が68%と目標を下回っています。主因は「資産運用」カテゴリの順位下落です。次月はコンテンツリライトとE-E-A-T強化を優先提案します。担当者変更に伴い、新窓口へのオリエンテーションも3月内に実施します。</div>
+          </div>
+        </div>
+        <div class="step-nav">
+          <button class="btn btn-ghost" onclick="goStep(2)">← テンプレートに戻る</button>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost">📧 メールで送信</button>
+            <button class="btn btn-primary">📄 PDFをダウンロード</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content-left -->
+
+    <!-- 右パネル：プレビュー概要 -->
+    <div class="content-right">
+      <div class="preview-panel">
+        <div class="preview-header">
+          生成設定
+          <span class="mock-badge">[モック]</span>
+        </div>
+        <div class="preview-body">
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="background:var(--surface2);border-radius:7px;padding:10px 12px;border:1px solid var(--border);">
+              <div style="font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:4px;">選択中のクライアント</div>
+              <div style="font-size:12px;font-weight:500;">三菱UFJフィナンシャル</div>
+              <div style="font-size:9px;color:var(--red);font-family:'DM Mono',monospace;margin-top:3px;">リスクスコア 100pt</div>
+            </div>
+            <div style="background:var(--surface2);border-radius:7px;padding:10px 12px;border:1px solid var(--border);">
+              <div style="font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:4px;">選択中のテンプレート</div>
+              <div style="font-size:12px;font-weight:500;">月次SEOレポート</div>
+            </div>
+            <div style="background:var(--surface2);border-radius:7px;padding:10px 12px;border:1px solid var(--border);">
+              <div style="font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:4px;">対象期間</div>
+              <div style="font-size:12px;font-weight:500;">2026年2月（前月比あり）</div>
+            </div>
+            <div style="background:rgba(232,197,61,0.05);border:1px solid rgba(232,197,61,0.15);border-radius:7px;padding:10px 12px;">
+              <div style="font-size:10px;color:var(--amber);line-height:1.6;">💡 このクライアントはリスクスコアが高いため、<strong>更新提案テンプレート</strong>の使用も検討してください。</div>
+            </div>
+          </div>
+        </div>
+        <div class="preview-footer">
+          <button class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="goStep(3)">プレビューを表示</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+let currentStep = 2;
+
+function goStep(n) {
+  document.getElementById('step1').style.display = n === 1 ? 'block' : 'none';
+  document.getElementById('step2').style.display = n === 2 ? 'block' : 'none';
+  document.getElementById('step3').style.display = n === 3 ? 'block' : 'none';
+  currentStep = n;
+
+  const items = ['step1-item','step2-item','step3-item'];
+  items.forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.className = 'step-item';
+    const num = el.querySelector('.step-num');
+    if (i + 1 < n) {
+      el.classList.add('done');
+      num.textContent = '✓';
+    } else if (i + 1 === n) {
+      el.classList.add('active');
+      num.textContent = i + 1;
+    } else {
+      num.textContent = i + 1;
+    }
+  });
+}
+
+function selectClient(el) {
+  document.querySelectorAll('.client-select-item').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function selectTemplate(el) {
+  document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function toggleCompare(el) {
+  el.classList.toggle('on');
+}
+
+function generate() {
+  goStep(3);
+}
+</script>
+</body>
+</html>

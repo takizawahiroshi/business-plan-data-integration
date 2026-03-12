@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DI CRM — 工数・稼働管理</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+JP:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="_common.css">
+
+<style>
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kpi-card.blue::before{background:var(--blue);}
+.kpi-card.green::before{background:var(--green);}
+.kpi-card.amber::before{background:var(--amber);}
+.kpi-card.red::before{background:var(--red);}
+.kpi-label{font-size:9px;color:var(--muted2);letter-spacing:0.08em;font-family:'DM Mono',monospace;text-transform:uppercase;}
+.kpi-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;margin:5px 0 3px;}
+.kpi-sub{font-size:10px;color:var(--muted2);}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.panel-header{padding:12px 16px;border-bottom:1px solid var(--border);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;}
+.panel-sub{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;}
+.panel-body{padding:16px;}
+
+/* member cards */
+.member-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px;}
+.member-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;transition:border-color 0.15s;cursor:pointer;}
+.member-card:hover{border-color:var(--border2);}
+.member-card.overload{border-color:rgba(232,92,92,0.3);}
+.member-top{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.member-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;font-family:'Syne',sans-serif;flex-shrink:0;}
+.member-info{flex:1;}
+.member-name{font-size:13px;font-weight:500;}
+.member-role{font-size:10px;color:var(--muted2);margin-top:2px;}
+.load-badge{font-size:10px;font-family:'DM Mono',monospace;padding:3px 9px;border-radius:4px;}
+.load-badge.over{background:var(--red-dim);color:var(--red);border:1px solid rgba(232,92,92,0.2);}
+.load-badge.warn{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(240,169,61,0.2);}
+.load-badge.ok{background:var(--green-dim);color:var(--green);border:1px solid rgba(46,204,138,0.2);}
+.load-bar-wrap{margin-bottom:8px;}
+.load-bar-label{display:flex;justify-content:space-between;font-size:10px;margin-bottom:4px;}
+.load-bar-label .label{color:var(--muted2);}
+.load-bar-label .val{font-family:'DM Mono',monospace;}
+.load-bar{height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;}
+.load-bar-fill{height:100%;border-radius:3px;transition:width 0.5s ease;}
+.projects-list{display:flex;flex-direction:column;gap:4px;}
+.project-chip{display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--surface2);border-radius:5px;border:1px solid var(--border);font-size:10px;}
+.project-chip-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.project-chip-name{flex:1;color:var(--text);}
+.project-chip-h{font-family:'DM Mono',monospace;color:var(--muted2);}
+
+/* project workload table */
+.work-table{width:100%;border-collapse:collapse;}
+.work-table th{font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);}
+.work-table td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px;vertical-align:middle;}
+.work-table tr:last-child td{border:none;}
+.work-table tr:hover td{background:rgba(255,255,255,0.015);}
+.alloc-chips{display:flex;gap:4px;}
+.alloc-chip{font-size:9px;padding:2px 7px;border-radius:3px;font-family:'DM Mono',monospace;background:var(--surface3);color:var(--muted2);}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="logo-mark">DI</div>DI CRM</div>
+  <div class="sidebar-section">Main</div>
+  <a href="prototype-dashboard.html" class="nav-item"><span class="nav-icon">▦</span> ダッシュボード</a>
+  <a href="prototype-projects.html" class="nav-item"><span class="nav-icon">◈</span> 案件管理</a>
+  <a href="prototype-clients.html" class="nav-item"><span class="nav-icon">◉</span> クライアント</a>
+  <div class="sidebar-section">Reports</div>
+  <a href="prototype-report.html" class="nav-item"><span class="nav-icon">⊞</span> レポート生成</a>
+  <a href="prototype-library.html" class="nav-item"><span class="nav-icon">⊟</span> 提案書・資料</a>
+  <div class="sidebar-section">Analysis</div>
+  <a href="prototype-pipeline.html" class="nav-item"><span class="nav-icon">📈</span> パイプライン分析</a>
+  <a href="prototype-team.html" class="nav-item active"><span class="nav-icon">👥</span> 工数・稼働</a>
+  <div class="sidebar-section">Admin</div>
+  <a href="prototype-alerts.html" class="nav-item"><span class="nav-icon">🔔</span> 更新アラート</a>
+  <a href="prototype-index.html" class="nav-item"><span class="nav-icon">⊛</span> インデックス</a>
+  <div class="sidebar-bottom">
+    <div class="user-chip"><div class="user-avatar">山</div>
+      <div><div class="user-name">山田 拓也</div><div class="user-role">営業マネージャー</div></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title">工数・稼働管理</div>
+    <div class="topbar-right">
+      <button class="btn btn-ghost">📅 2026年3月</button>
+      <button class="btn btn-primary">＋ 工数を記録</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <div class="kpi-row">
+      <div class="kpi-card blue">
+        <div class="kpi-label">チーム総工数（今月）</div>
+        <div class="kpi-val">312h</div>
+        <div class="kpi-sub">目標 320h ── 98%</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-label">過負荷メンバー</div>
+        <div class="kpi-val">1名</div>
+        <div class="kpi-sub" style="color:var(--red);">田中 ── 132% 稼働</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">低稼働メンバー</div>
+        <div class="kpi-val">1名</div>
+        <div class="kpi-sub" style="color:var(--amber);">高橋 ── 68% 稼働</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">平均稼働率</div>
+        <div class="kpi-val">95%</div>
+        <div class="kpi-sub" style="color:var(--green);">前月比 +3pt</div>
+      </div>
+    </div>
+
+    <!-- Member cards -->
+    <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:12px;">メンバー別稼働状況</div>
+    <div class="member-grid">
+
+      <div class="member-card overload">
+        <div class="member-top">
+          <div class="member-avatar" style="background:linear-gradient(135deg,#F0A93D,#E85C5C);">田</div>
+          <div class="member-info">
+            <div class="member-name">田中 健</div>
+            <div class="member-role">PM / SEOディレクター</div>
+          </div>
+          <span class="load-badge over">132%</span>
+        </div>
+        <div class="load-bar-wrap">
+          <div class="load-bar-label">
+            <span class="label">今月稼働</span>
+            <span class="val" style="color:var(--red);">132h / 100h</span>
+          </div>
+          <div class="load-bar"><div class="load-bar-fill" style="width:100%;background:var(--red)"></div></div>
+        </div>
+        <div class="projects-list">
+          <div class="project-chip"><div class="project-chip-dot" style="background:var(--red)"></div><span class="project-chip-name">NTT東日本 SEO</span><span class="project-chip-h">48h</span></div>
+          <div class="project-chip"><div class="project-chip-dot" style="background:var(--amber)"></div><span class="project-chip-name">野村不動産 継続</span><span class="project-chip-h">36h</span></div>
+          <div class="project-chip"><div class="project-chip-dot" style="background:var(--blue)"></div><span class="project-chip-name">三井不動産 提案</span><span class="project-chip-h">28h</span></div>
+          <div class="project-chip" style="border-color:rgba(232,92,92,0.3);"><div class="project-chip-dot" style="background:var(--red)"></div><span class="project-chip-name" style="color:var(--red);">⚠ 要再配分</span><span class="project-chip-h" style="color:var(--red);">20h超過</span></div>
+        </div>
+      </div>
+
+      <div class="member-card">
+        <div class="member-top">
+          <div class="member-avatar" style="background:linear-gradient(135deg,#3D8EF0,#9B6CF0);">佐</div>
+          <div class="member-info">
+            <div class="member-name">佐藤 健一</div>
+            <div class="member-role">シニアPM / 金融担当</div>
+          </div>
+          <span class="load-badge ok">98%</span>
+        </div>
+        <div class="load-bar-wrap">
+          <div class="load-bar-label">
+            <span class="label">今月稼働</span>
+            <span class="val">98h / 100h</span>
+          </div>
+          <div class="load-bar"><div class="load-bar-fill" style="width:98%;background:var(--green)"></div></div>
+        </div>
+        <div class="projects-list">
+          <div class="project-chip"><div class="project-chip-dot" style="background:var(--red)"></div><span class="project-chip-name">三菱UFJ SEO</span><span class="project-chip-h">42h</span></div>
+          <div class="project-chip"><div class="project-chip-dot" style="background:var(--green)"></div><span class="project-chip-name">富国生命 コンテンツ</span><span class="project-chip-h">32h</span></div>
+          <div class="project-chip"><div class="project-chip-dot" style="background:var(--blue)"></div><span class="project-chip-name">第一生命 提案</span><span class="project-chip-h">24h</span></div>
+        </div>
+      </div>
+
+      <div class="member-card">
+        <div class="member-top">
+          <div class="member-avatar" style="background:linear-gradient(135deg,#2ECC8A,#3D8EF0);">鈴</div>
+          <div class="member-info">
+            <div class="member-name">鈴木 美咲</div>
+            <div class="member-role">PM / 広告運用</div>
+          </div>
+          <span class="load-badge ok">92%</span>
+        </div>
+        <div class="load-bar-wrap">
+          <div class="load-bar-label">
+            <span class="label">今月稼働</span>
+            <span class="val">92h / 100h</span>
+          </div>
+          <div class="load-bar"><div class="load-bar-fill" style="width:92%;background:var(--blue)"></div></div>
+        </div>
+        <div class="projects-list">
+          <div class="project-chip"><div class="project-chip-dot" style="background:var(--amber)"></div><span class="project-chip-name">ソニーネット 広告</span><span class="project-chip-h">40h</span></div>
+          <div class="project-chip"><div class="project-chip-dot" style="background:var(--amber)"></div><span class="project-chip-name">SBI証券 提案対応</span><span class="project-chip-h">32h</span></div>
+          <div class="project-chip"><div class="project-chip-dot" style="background:var(--blue)"></div><span class="project-chip-name">新規商談 2件</span><span class="project-chip-h">20h</span></div>
+        </div>
+      </div>
+
+      <div class="member-card">
+        <div class="member-top">
+          <div class="member-avatar" style="background:linear-gradient(135deg,#9B6CF0,#2ECC8A);">高</div>
+          <div class="member-info">
+            <div class="member-name">高橋 優斗</div>
+            <div class="member-role">PM / 不動産担当</div>
+          </div>
+          <span class="load-badge warn">68%</span>
+        </div>
+        <div class="load-bar-wrap">
+          <div class="load-bar-label">
+            <span class="label">今月稼働</span>
+            <span class="val" style="color:var(--amber);">68h / 100h</span>
+          </div>
+          <div class="load-bar"><div class="load-bar-fill" style="width:68%;background:var(--amber)"></div></div>
+        </div>
+        <div class="projects-list">
+          <div class="project-chip"><div class="project-chip-dot" style="background:var(--green)"></div><span class="project-chip-name">アットホーム 支援</span><span class="project-chip-h">40h</span></div>
+          <div class="project-chip"><div class="project-chip-dot" style="background:var(--blue)"></div><span class="project-chip-name">三井不動産 提案補佐</span><span class="project-chip-h">28h</span></div>
+          <div class="project-chip" style="border-color:rgba(240,169,61,0.3);"><div class="project-chip-dot" style="background:var(--amber)"></div><span class="project-chip-name" style="color:var(--amber);">💡 田中の工数を移譲可</span><span class="project-chip-h">+32h</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Project workload -->
+    <div class="panel">
+      <div class="panel-header">
+        案件別工数内訳（今月）
+        <span class="panel-sub">合計 312h</span>
+      </div>
+      <table class="work-table">
+        <thead>
+          <tr>
+            <th>案件名</th>
+            <th>クライアント</th>
+            <th>計画工数</th>
+            <th>実績工数</th>
+            <th>差異</th>
+            <th>担当</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-weight:500;">SEO全体戦略</td>
+            <td style="font-size:11px;color:var(--muted2);">三菱UFJ</td>
+            <td style="font-family:'DM Mono',monospace;">40h</td>
+            <td style="font-family:'DM Mono',monospace;">42h</td>
+            <td style="font-family:'DM Mono',monospace;color:var(--amber);">+2h</td>
+            <td><div class="alloc-chips"><span class="alloc-chip">佐藤</span></div></td>
+          </tr>
+          <tr>
+            <td style="font-weight:500;">SEO全体戦略（新規）</td>
+            <td style="font-size:11px;color:var(--muted2);">NTT東日本</td>
+            <td style="font-family:'DM Mono',monospace;">36h</td>
+            <td style="font-family:'DM Mono',monospace;color:var(--red);">48h</td>
+            <td style="font-family:'DM Mono',monospace;color:var(--red);">+12h ⚠</td>
+            <td><div class="alloc-chips"><span class="alloc-chip">田中</span></div></td>
+          </tr>
+          <tr>
+            <td style="font-weight:500;">Facebook広告運用</td>
+            <td style="font-size:11px;color:var(--muted2);">ソニーネット</td>
+            <td style="font-family:'DM Mono',monospace;">40h</td>
+            <td style="font-family:'DM Mono',monospace;">40h</td>
+            <td style="font-family:'DM Mono',monospace;color:var(--green);">±0h</td>
+            <td><div class="alloc-chips"><span class="alloc-chip">鈴木</span></div></td>
+          </tr>
+          <tr>
+            <td style="font-weight:500;">インハウス支援</td>
+            <td style="font-size:11px;color:var(--muted2);">アットホーム</td>
+            <td style="font-family:'DM Mono',monospace;">40h</td>
+            <td style="font-family:'DM Mono',monospace;">40h</td>
+            <td style="font-family:'DM Mono',monospace;color:var(--green);">±0h</td>
+            <td><div class="alloc-chips"><span class="alloc-chip">高橋</span></div></td>
+          </tr>
+          <tr>
+            <td style="font-weight:500;">オウンドメディア運用</td>
+            <td style="font-size:11px;color:var(--muted2);">富国生命</td>
+            <td style="font-family:'DM Mono',monospace;">32h</td>
+            <td style="font-family:'DM Mono',monospace;">32h</td>
+            <td style="font-family:'DM Mono',monospace;color:var(--green);">±0h</td>
+            <td><div class="alloc-chips"><span class="alloc-chip">佐藤</span></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</main>
+</body>
+</html>

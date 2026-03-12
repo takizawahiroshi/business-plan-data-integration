@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DI CRM — フィードバック収集</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+JP:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_common.css">
+<style>
+/* フィードバック専用スタイル */
+.fb-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 28px;
+}
+.fb-header {
+  margin-bottom: 32px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.fb-eyebrow {
+  font-size: 10px;
+  font-family: 'DM Mono', monospace;
+  color: var(--muted2);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.fb-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.fb-desc {
+  font-size: 12px;
+  color: var(--muted2);
+  line-height: 1.7;
+}
+
+/* セクション */
+.fb-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px 24px;
+  margin-bottom: 16px;
+}
+.fb-section-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fb-section-num {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--blue-dim);
+  border: 1px solid var(--blue-border);
+  color: var(--blue);
+  font-size: 10px;
+  font-family: 'DM Mono', monospace;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.fb-field { margin-bottom: 16px; }
+.fb-field:last-child { margin-bottom: 0; }
+
+/* ロール選択ボタン */
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.role-btn {
+  padding: 12px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  color: var(--muted2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+.role-btn:hover { border-color: var(--blue-border); color: var(--text); }
+.role-btn.selected {
+  background: var(--blue-dim);
+  border-color: var(--blue-border);
+  color: var(--blue);
+}
+.role-icon { font-size: 18px; display: block; margin-bottom: 4px; }
+
+/* 画面評価グリッド */
+.screen-eval-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.screen-eval-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--surface2);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.screen-eval-name {
+  width: 140px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.screen-eval-name a {
+  color: var(--blue);
+  text-decoration: none;
+  font-size: 11px;
+  display: block;
+  margin-top: 2px;
+  font-family: 'DM Mono', monospace;
+}
+.star-row {
+  display: flex;
+  gap: 4px;
+}
+.star {
+  width: 24px; height: 24px;
+  cursor: pointer;
+  font-size: 18px;
+  transition: transform 0.1s;
+  color: var(--muted);
+  display: flex; align-items: center; justify-content: center;
+  line-height: 1;
+}
+.star:hover, .star.lit { color: var(--amber); }
+.star:hover { transform: scale(1.15); }
+.usage-sel {
+  margin-left: auto;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  color: var(--muted2);
+  font-size: 10px;
+  border-radius: 5px;
+  padding: 4px 20px 4px 8px;
+  font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%235A6478'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+}
+
+/* 優先度チェックボックス */
+.priority-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.priority-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  cursor: pointer;
+  transition: all 0.15s;
+  font-size: 12px;
+}
+.priority-item:hover { border-color: var(--blue-border); }
+.priority-item.checked {
+  border-color: var(--blue-border);
+  background: var(--blue-dim);
+  color: var(--blue);
+}
+.cb-box {
+  width: 14px; height: 14px;
+  border-radius: 3px;
+  border: 1.5px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.priority-item.checked .cb-box {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+/* テキストエリア */
+.fb-textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--text);
+  font-size: 12px;
+  padding: 10px 12px;
+  font-family: 'Noto Sans JP', sans-serif;
+  resize: vertical;
+  min-height: 80px;
+  line-height: 1.6;
+  transition: border-color 0.15s;
+}
+.fb-textarea:focus { outline: none; border-color: var(--blue-border); }
+.fb-textarea::placeholder { color: var(--muted); }
+
+/* NPS */
+.nps-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.nps-btn {
+  width: 40px; height: 40px;
+  border-radius: 7px;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  color: var(--muted2);
+  font-size: 12px;
+  font-family: 'DM Mono', monospace;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex; align-items: center; justify-content: center;
+}
+.nps-btn:hover { border-color: var(--border2); color: var(--text); }
+.nps-btn.selected { background: var(--blue); border-color: var(--blue); color: #fff; }
+.nps-btn[data-v="9"].selected,
+.nps-btn[data-v="10"].selected { background: var(--green); border-color: var(--green); }
+.nps-btn[data-v="7"].selected,
+.nps-btn[data-v="8"].selected { background: var(--amber); border-color: var(--amber); color: #000; }
+.nps-btn[data-v="1"].selected,
+.nps-btn[data-v="2"].selected,
+.nps-btn[data-v="3"].selected,
+.nps-btn[data-v="4"].selected,
+.nps-btn[data-v="5"].selected,
+.nps-btn[data-v="6"].selected { background: var(--red); border-color: var(--red); }
+.nps-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: var(--muted2);
+  font-family: 'DM Mono', monospace;
+  margin-top: 6px;
+}
+
+/* 送信エリア */
+.fb-submit-area {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.fb-submit-note {
+  font-size: 10px;
+  color: var(--muted2);
+  font-family: 'DM Mono', monospace;
+}
+.fb-submit-btn {
+  background: var(--blue);
+  border: none;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 28px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-family: 'Noto Sans JP', sans-serif;
+  transition: opacity 0.15s;
+}
+.fb-submit-btn:hover { opacity: 0.85; }
+
+/* 完了画面 */
+.done-screen {
+  display: none;
+  text-align: center;
+  padding: 60px 24px;
+}
+.done-icon { font-size: 48px; margin-bottom: 16px; }
+.done-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.done-desc { font-size: 12px; color: var(--muted2); line-height: 1.7; }
+
+/* progress bar */
+.fb-progress {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 28px;
+}
+.fb-prog-step {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--surface3);
+  transition: background 0.3s;
+}
+.fb-prog-step.done { background: var(--blue); }
+</style>
+</head>
+<body style="display:block;">
+
+<div class="fb-wrap" id="formWrap">
+
+  <div class="fb-header">
+    <div class="fb-eyebrow">Internal Feedback / DI CRM プロトタイプ</div>
+    <div class="fb-title">使い心地を教えてください</div>
+    <div class="fb-desc">
+      社内ツールの改善に使います。所要時間は約5分です。率直な意見を書いてもらえると助かります。
+    </div>
+  </div>
+
+  <!-- プログレスバー -->
+  <div class="fb-progress">
+    <div class="fb-prog-step done" id="p1"></div>
+    <div class="fb-prog-step done" id="p2"></div>
+    <div class="fb-prog-step done" id="p3"></div>
+    <div class="fb-prog-step" id="p4"></div>
+  </div>
+
+  <!-- セクション1: 属性 -->
+  <div class="fb-section">
+    <div class="fb-section-title">
+      <div class="fb-section-num">1</div>
+      あなたの役割
+    </div>
+    <div class="role-grid">
+      <div class="role-btn" onclick="selectRole(this)">
+        <span class="role-icon">💼</span>営業
+      </div>
+      <div class="role-btn selected" onclick="selectRole(this)">
+        <span class="role-icon">🗂</span>PM
+      </div>
+      <div class="role-btn" onclick="selectRole(this)">
+        <span class="role-icon">📊</span>経営層
+      </div>
+    </div>
+  </div>
+
+  <!-- セクション2: 画面別評価 -->
+  <div class="fb-section">
+    <div class="fb-section-title">
+      <div class="fb-section-num">2</div>
+      各画面の評価（★で評価 ＋ 使用頻度を選択）
+    </div>
+    <div class="screen-eval-grid">
+
+      <div class="screen-eval-row">
+        <div class="screen-eval-name">
+          ダッシュボード
+          <a href="prototype-dashboard.html" target="_blank">→ 開く</a>
+        </div>
+        <div class="star-row" data-screen="dashboard">
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+        </div>
+        <select class="usage-sel"><option>— 頻度</option><option>毎日</option><option>週数回</option><option>週1</option><option>使わない</option></select>
+      </div>
+
+      <div class="screen-eval-row">
+        <div class="screen-eval-name">
+          案件管理
+          <a href="prototype-projects.html" target="_blank">→ 開く</a>
+        </div>
+        <div class="star-row" data-screen="projects">
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+        </div>
+        <select class="usage-sel"><option>— 頻度</option><option>毎日</option><option>週数回</option><option>週1</option><option>使わない</option></select>
+      </div>
+
+      <div class="screen-eval-row">
+        <div class="screen-eval-name">
+          クライアント詳細
+          <a href="prototype-clients.html" target="_blank">→ 開く</a>
+        </div>
+        <div class="star-row" data-screen="clients">
+          <div class="star lit" onclick="rate(this)">★</div>
+          <div class="star lit" onclick="rate(this)">★</div>
+          <div class="star lit" onclick="rate(this)">★</div>
+          <div class="star lit" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+        </div>
+        <select class="usage-sel"><option>— 頻度</option><option selected>毎日</option><option>週数回</option><option>週1</option><option>使わない</option></select>
+      </div>
+
+      <div class="screen-eval-row">
+        <div class="screen-eval-name">
+          レポート生成
+          <a href="prototype-report.html" target="_blank">→ 開く</a>
+        </div>
+        <div class="star-row" data-screen="report">
+          <div class="star lit" onclick="rate(this)">★</div>
+          <div class="star lit" onclick="rate(this)">★</div>
+          <div class="star lit" onclick="rate(this)">★</div>
+          <div class="star lit" onclick="rate(this)">★</div>
+          <div class="star lit" onclick="rate(this)">★</div>
+        </div>
+        <select class="usage-sel"><option>— 頻度</option><option>毎日</option><option selected>週数回</option><option>週1</option><option>使わない</option></select>
+      </div>
+
+      <div class="screen-eval-row">
+        <div class="screen-eval-name">
+          更新アラート
+          <a href="prototype-alerts.html" target="_blank">→ 開く</a>
+        </div>
+        <div class="star-row" data-screen="alerts">
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+        </div>
+        <select class="usage-sel"><option>— 頻度</option><option>毎日</option><option>週数回</option><option>週1</option><option>使わない</option></select>
+      </div>
+
+      <div class="screen-eval-row">
+        <div class="screen-eval-name">
+          提案書ライブラリ
+          <a href="prototype-library.html" target="_blank">→ 開く</a>
+        </div>
+        <div class="star-row" data-screen="library">
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+        </div>
+        <select class="usage-sel"><option>— 頻度</option><option>毎日</option><option>週数回</option><option>週1</option><option>使わない</option></select>
+      </div>
+
+      <div class="screen-eval-row">
+        <div class="screen-eval-name">
+          パイプライン分析
+          <a href="prototype-pipeline.html" target="_blank">→ 開く</a>
+        </div>
+        <div class="star-row" data-screen="pipeline">
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+        </div>
+        <select class="usage-sel"><option>— 頻度</option><option>毎日</option><option>週数回</option><option>週1</option><option>使わない</option></select>
+      </div>
+
+      <div class="screen-eval-row">
+        <div class="screen-eval-name">
+          工数・稼働管理
+          <a href="prototype-team.html" target="_blank">→ 開く</a>
+        </div>
+        <div class="star-row" data-screen="team">
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+          <div class="star" onclick="rate(this)">★</div>
+        </div>
+        <select class="usage-sel"><option>— 頻度</option><option>毎日</option><option>週数回</option><option>週1</option><option>使わない</option></select>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- セクション3: 改善優先度 -->
+  <div class="fb-section">
+    <div class="fb-section-title">
+      <div class="fb-section-num">3</div>
+      特に改善してほしいこと（複数選択可）
+    </div>
+    <div class="priority-grid">
+      <div class="priority-item checked" onclick="togglePriority(this)">
+        <div class="cb-box">✓</div>
+        実データとの接続（GA4・GSC）
+      </div>
+      <div class="priority-item" onclick="togglePriority(this)">
+        <div class="cb-box"></div>
+        モバイルでも使えるようにしてほしい
+      </div>
+      <div class="priority-item" onclick="togglePriority(this)">
+        <div class="cb-box"></div>
+        解約リスクの通知（メール・Slack）
+      </div>
+      <div class="priority-item" onclick="togglePriority(this)">
+        <div class="cb-box"></div>
+        レポートの自動メール送信
+      </div>
+      <div class="priority-item" onclick="togglePriority(this)">
+        <div class="cb-box"></div>
+        案件の検索・フィルター強化
+      </div>
+      <div class="priority-item" onclick="togglePriority(this)">
+        <div class="cb-box"></div>
+        工数入力をもっと簡単にしてほしい
+      </div>
+      <div class="priority-item" onclick="togglePriority(this)">
+        <div class="cb-box"></div>
+        クライアントポータルのURL発行
+      </div>
+      <div class="priority-item" onclick="togglePriority(this)">
+        <div class="cb-box"></div>
+        Slack / Chatwork 連携
+      </div>
+    </div>
+  </div>
+
+  <!-- セクション4: 自由記述 -->
+  <div class="fb-section">
+    <div class="fb-section-title">
+      <div class="fb-section-num">4</div>
+      自由記述
+    </div>
+    <div class="fb-field">
+      <label class="form-label">今一番困っていること・使いにくい点</label>
+      <textarea class="fb-textarea" placeholder="例：解約リスクのスコアが何を根拠にしているかわかりにくい…"></textarea>
+    </div>
+    <div class="fb-field">
+      <label class="form-label">「これがあったら毎日使う」という機能・改善点</label>
+      <textarea class="fb-textarea" placeholder="例：Slackに朝8時に解約リスク一覧が届いたら便利…"></textarea>
+    </div>
+    <div class="fb-field">
+      <label class="form-label">その他（デザイン・言葉遣い・動作など）</label>
+      <textarea class="fb-textarea" style="min-height:60px;" placeholder="なんでも…"></textarea>
+    </div>
+  </div>
+
+  <!-- セクション5: NPS -->
+  <div class="fb-section">
+    <div class="fb-section-title">
+      <div class="fb-section-num">5</div>
+      このツールを同僚に薦める可能性（10段階）
+    </div>
+    <div class="nps-row" id="npsRow">
+      <div class="nps-btn" data-v="1" onclick="nps(this)">1</div>
+      <div class="nps-btn" data-v="2" onclick="nps(this)">2</div>
+      <div class="nps-btn" data-v="3" onclick="nps(this)">3</div>
+      <div class="nps-btn" data-v="4" onclick="nps(this)">4</div>
+      <div class="nps-btn" data-v="5" onclick="nps(this)">5</div>
+      <div class="nps-btn" data-v="6" onclick="nps(this)">6</div>
+      <div class="nps-btn" data-v="7" onclick="nps(this)">7</div>
+      <div class="nps-btn" data-v="8" onclick="nps(this)">8</div>
+      <div class="nps-btn selected" data-v="9" onclick="nps(this)">9</div>
+      <div class="nps-btn" data-v="10" onclick="nps(this)">10</div>
+    </div>
+    <div class="nps-labels">
+      <span>全く薦めない</span>
+      <span>必ず薦める</span>
+    </div>
+  </div>
+
+  <!-- 送信 -->
+  <div class="fb-submit-area">
+    <div class="fb-submit-note">
+      回答内容はClaude（DI CRM開発AI）に渡されます。<br>
+      個人名は入力しなくてよいです。
+    </div>
+    <button class="fb-submit-btn" onclick="submitFeedback()">
+      送信する →
+    </button>
+  </div>
+
+</div>
+
+<!-- 完了画面 -->
+<div class="done-screen" id="doneScreen">
+  <div class="done-icon">✅</div>
+  <div class="done-title">フィードバックを受け取りました</div>
+  <div class="done-desc">
+    ありがとうございます。内容は開発の優先度付けに直接反映します。<br>
+    次回のレビューまでに対応予定の項目を共有します。
+  </div>
+  <div style="margin-top:32px;display:flex;justify-content:center;gap:10px;">
+    <a href="prototype-index.html" class="btn btn-ghost">← ツールに戻る</a>
+    <button class="btn btn-primary" onclick="resetForm()">別の回答を送る</button>
+  </div>
+</div>
+
+<script>
+function selectRole(el) {
+  el.closest('.role-grid').querySelectorAll('.role-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function rate(star) {
+  const row = star.closest('.star-row');
+  const stars = row.querySelectorAll('.star');
+  const idx = Array.from(stars).indexOf(star);
+  stars.forEach((s, i) => s.classList.toggle('lit', i <= idx));
+}
+
+function togglePriority(el) {
+  el.classList.toggle('checked');
+  const cb = el.querySelector('.cb-box');
+  cb.textContent = el.classList.contains('checked') ? '✓' : '';
+}
+
+function nps(btn) {
+  document.querySelectorAll('.nps-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function submitFeedback() {
+  document.getElementById('formWrap').style.display = 'none';
+  document.getElementById('doneScreen').style.display = 'block';
+  // プログレスバーを完了に
+  ['p1','p2','p3','p4'].forEach(id => document.getElementById(id).classList.add('done'));
+}
+
+function resetForm() {
+  document.getElementById('formWrap').style.display = 'block';
+  document.getElementById('doneScreen').style.display = 'none';
+}
+
+// スクロール進捗でプログレスを更新
+window.addEventListener('scroll', () => {
+  const total = document.body.scrollHeight - window.innerHeight;
+  const pct = total > 0 ? window.scrollY / total : 0;
+  ['p1','p2','p3'].forEach((id, i) => {
+    document.getElementById(id).classList.toggle('done', pct > i * 0.33);
+  });
+});
+</script>
+</body>
+</html>

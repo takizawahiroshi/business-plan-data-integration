@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DI CRM — 更新アラート</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+JP:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="_common.css">
+
+<style>
+/* KPI strip */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kpi-card.red::before{background:var(--red);}
+.kpi-card.amber::before{background:var(--amber);}
+.kpi-card.blue::before{background:var(--blue);}
+.kpi-card.green::before{background:var(--green);}
+.kpi-label{font-size:10px;color:var(--muted2);letter-spacing:0.08em;font-family:'DM Mono',monospace;}
+.kpi-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:700;margin:6px 0 2px;}
+.kpi-sub{font-size:10px;color:var(--muted2);}
+
+/* filter bar */
+.filter-bar{display:flex;align-items:center;gap:8px;margin-bottom:16px;}
+.f-chip{padding:5px 12px;border-radius:20px;font-size:11px;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--muted2);transition:all 0.15s;font-family:'Noto Sans JP',sans-serif;}
+.f-chip.active{background:var(--blue-dim);border-color:var(--blue-border);color:var(--blue);}
+.f-chip.red-active{background:var(--red-dim);border-color:rgba(232,92,92,0.3);color:var(--red);}
+.search-wrap{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;padding:0 10px;}
+.search-wrap input{background:none;border:none;color:var(--text);font-size:12px;padding:7px 0;width:180px;font-family:'Noto Sans JP',sans-serif;}
+.search-wrap input:focus{outline:none;}
+.search-wrap input::placeholder{color:var(--muted);}
+
+/* alert table */
+.alert-table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px;}
+.alert-table{width:100%;border-collapse:collapse;}
+.alert-table th{font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;letter-spacing:0.08em;text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);text-transform:uppercase;background:var(--surface);}
+.alert-table td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.04);vertical-align:middle;}
+.alert-table tr:last-child td{border:none;}
+.alert-table tr:hover td{background:rgba(255,255,255,0.015);}
+
+.client-cell{display:flex;flex-direction:column;gap:2px;}
+.client-cell-name{font-size:12px;font-weight:500;}
+.client-cell-industry{font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;}
+
+.days-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:5px;font-family:'DM Mono',monospace;font-size:11px;font-weight:500;}
+.days-chip.d-red{background:var(--red-dim);color:var(--red);border:1px solid rgba(232,92,92,0.2);}
+.days-chip.d-amber{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(240,169,61,0.2);}
+.days-chip.d-blue{background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue-border);}
+.days-chip.d-green{background:var(--green-dim);color:var(--green);border:1px solid rgba(46,204,138,0.2);}
+
+.score-bar-wrap{display:flex;align-items:center;gap:8px;}
+.score-bar{width:60px;height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;}
+.score-bar-fill{height:100%;border-radius:3px;}
+.score-num{font-family:'DM Mono',monospace;font-size:11px;min-width:32px;}
+
+.status-sel{
+  background:var(--surface2);border:1px solid var(--border2);
+  color:var(--text);font-size:11px;
+  border-radius:5px;padding:5px 10px;
+  font-family:'Noto Sans JP',sans-serif;cursor:pointer;
+  appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235A6478'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;
+  padding-right:24px;
+}
+.status-sel.s-undone{border-color:rgba(232,92,92,0.3);color:var(--red);}
+.status-sel.s-wip{border-color:rgba(240,169,61,0.3);color:var(--amber);}
+.status-sel.s-done{border-color:rgba(46,204,138,0.3);color:var(--green);}
+
+.action-btns{display:flex;gap:6px;}
+.icon-btn{width:28px;height:28px;border-radius:5px;background:var(--surface2);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;transition:all 0.15s;}
+.icon-btn:hover{border-color:var(--border2);background:var(--surface3);}
+
+/* renewal rate panel */
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.panel-header{padding:12px 16px;border-bottom:1px solid var(--border);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;}
+.panel-sub{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;}
+.panel-body{padding:16px;}
+
+/* monthly renewal bars */
+.month-bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.month-label{font-size:10px;color:var(--muted2);width:28px;font-family:'DM Mono',monospace;}
+.month-bar-track{flex:1;height:8px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden;position:relative;}
+.month-bar-fill{height:100%;border-radius:4px;background:var(--green);transition:width 0.6s ease;}
+.month-bar-fill.partial{background:var(--amber);}
+.month-pct{font-size:10px;font-family:'DM Mono',monospace;min-width:32px;text-align:right;}
+
+/* upcoming list */
+.upcoming-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+.upcoming-item:last-child{border:none;}
+.upcoming-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.upcoming-name{flex:1;font-size:12px;}
+.upcoming-date{font-size:10px;font-family:'DM Mono',monospace;color:var(--muted2);}
+.upcoming-amt{font-size:11px;font-family:'DM Mono',monospace;color:var(--text);}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="logo-mark">DI</div>DI CRM</div>
+  <div class="sidebar-section">Main</div>
+  <a href="prototype-dashboard.html" class="nav-item"><span class="nav-icon">▦</span> ダッシュボード</a>
+  <a href="prototype-projects.html" class="nav-item"><span class="nav-icon">◈</span> 案件管理</a>
+  <a href="prototype-clients.html" class="nav-item"><span class="nav-icon">◉</span> クライアント</a>
+  <div class="sidebar-section">Reports</div>
+  <a href="prototype-report.html" class="nav-item"><span class="nav-icon">⊞</span> レポート生成</a>
+  <a href="prototype-library.html" class="nav-item"><span class="nav-icon">⊟</span> 提案書・資料</a>
+  <div class="sidebar-section">Analysis</div>
+  <a href="prototype-pipeline.html" class="nav-item"><span class="nav-icon">📈</span> パイプライン分析</a>
+  <a href="prototype-team.html" class="nav-item"><span class="nav-icon">👥</span> 工数・稼働</a>
+  <div class="sidebar-section">Admin</div>
+  <a href="prototype-alerts.html" class="nav-item active"><span class="nav-icon">🔔</span> 更新アラート</a>
+  <a href="prototype-index.html" class="nav-item"><span class="nav-icon">⊛</span> インデックス</a>
+  <div class="sidebar-bottom">
+    <div class="user-chip">
+      <div class="user-avatar">山</div>
+      <div><div class="user-name">山田 拓也</div><div class="user-role">営業マネージャー</div></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title">契約更新アラート</div>
+    <div class="topbar-right">
+      <button class="btn btn-ghost">📤 エクスポート</button>
+      <button class="btn btn-primary">⚙ アラート設定</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- KPI -->
+    <div class="kpi-row">
+      <div class="kpi-card red">
+        <div class="kpi-label">要対応（残30日以内）</div>
+        <div class="kpi-val">3社</div>
+        <div class="kpi-sub">合計 ¥7.4M / 月</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">要注意（31〜90日）</div>
+        <div class="kpi-val">5社</div>
+        <div class="kpi-sub">合計 ¥11.2M / 月</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-label">今月の更新対象</div>
+        <div class="kpi-val">4社</div>
+        <div class="kpi-sub">対応済み 1 / 未対応 3</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">直近3ヶ月の更新成功率</div>
+        <div class="kpi-val">84%</div>
+        <div class="kpi-sub">前期比 +6pt</div>
+      </div>
+    </div>
+
+    <!-- filter -->
+    <div class="filter-bar">
+      <button class="f-chip active" onclick="fc(this)">すべて</button>
+      <button class="f-chip red-active" onclick="fc(this)">⚠ 要対応</button>
+      <button class="f-chip" onclick="fc(this)">要注意</button>
+      <button class="f-chip" onclick="fc(this)">対応済み</button>
+      <div class="search-wrap">
+        <span style="color:var(--muted);font-size:13px;">🔍</span>
+        <input type="text" placeholder="クライアント名で検索…">
+      </div>
+    </div>
+
+    <!-- alert table -->
+    <div class="alert-table-wrap">
+      <table class="alert-table">
+        <thead>
+          <tr>
+            <th>クライアント</th>
+            <th>残日数</th>
+            <th>リスクスコア</th>
+            <th>月額</th>
+            <th>担当PM</th>
+            <th>対応状況</th>
+            <th>アクション</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="client-cell">
+                <div class="client-cell-name">三菱UFJフィナンシャル・グループ</div>
+                <div class="client-cell-industry">金融 / 銀行</div>
+              </div>
+            </td>
+            <td><span class="days-chip d-red">残 28日</span></td>
+            <td>
+              <div class="score-bar-wrap">
+                <div class="score-bar"><div class="score-bar-fill" style="width:100%;background:var(--red)"></div></div>
+                <span class="score-num" style="color:var(--red);">100</span>
+              </div>
+            </td>
+            <td style="font-family:'DM Mono',monospace;font-size:12px;">¥3.2M</td>
+            <td style="font-size:11px;color:var(--muted2);">佐藤</td>
+            <td>
+              <select class="status-sel s-wip" onchange="changeStatus(this)">
+                <option>未対応</option>
+                <option selected>対応中</option>
+                <option>完了</option>
+              </select>
+            </td>
+            <td>
+              <div class="action-btns">
+                <a href="prototype-report.html"><div class="icon-btn" title="レポート生成">📄</div></a>
+                <a href="prototype-clients.html"><div class="icon-btn" title="詳細を見る">→</div></a>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="client-cell">
+                <div class="client-cell-name">NTT東日本</div>
+                <div class="client-cell-industry">インフラ / 通信</div>
+              </div>
+            </td>
+            <td><span class="days-chip d-red">残 14日</span></td>
+            <td>
+              <div class="score-bar-wrap">
+                <div class="score-bar"><div class="score-bar-fill" style="width:100%;background:var(--red)"></div></div>
+                <span class="score-num" style="color:var(--red);">100</span>
+              </div>
+            </td>
+            <td style="font-family:'DM Mono',monospace;font-size:12px;">¥2.6M</td>
+            <td style="font-size:11px;color:var(--muted2);">田中</td>
+            <td>
+              <select class="status-sel s-undone" onchange="changeStatus(this)">
+                <option selected>未対応</option>
+                <option>対応中</option>
+                <option>完了</option>
+              </select>
+            </td>
+            <td>
+              <div class="action-btns">
+                <a href="prototype-report.html"><div class="icon-btn" title="レポート生成">📄</div></a>
+                <div class="icon-btn" title="詳細を見る">→</div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="client-cell">
+                <div class="client-cell-name">SBI証券</div>
+                <div class="client-cell-industry">金融 / 証券</div>
+              </div>
+            </td>
+            <td><span class="days-chip d-red">残 25日</span></td>
+            <td>
+              <div class="score-bar-wrap">
+                <div class="score-bar"><div class="score-bar-fill" style="width:60%;background:var(--amber)"></div></div>
+                <span class="score-num" style="color:var(--amber);">60</span>
+              </div>
+            </td>
+            <td style="font-family:'DM Mono',monospace;font-size:12px;">¥1.6M</td>
+            <td style="font-size:11px;color:var(--muted2);">鈴木</td>
+            <td>
+              <select class="status-sel s-undone" onchange="changeStatus(this)">
+                <option selected>未対応</option>
+                <option>対応中</option>
+                <option>完了</option>
+              </select>
+            </td>
+            <td>
+              <div class="action-btns">
+                <a href="prototype-report.html"><div class="icon-btn" title="レポート生成">📄</div></a>
+                <div class="icon-btn" title="詳細を見る">→</div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="client-cell">
+                <div class="client-cell-name">野村不動産</div>
+                <div class="client-cell-industry">不動産</div>
+              </div>
+            </td>
+            <td><span class="days-chip d-amber">残 62日</span></td>
+            <td>
+              <div class="score-bar-wrap">
+                <div class="score-bar"><div class="score-bar-fill" style="width:60%;background:var(--amber)"></div></div>
+                <span class="score-num" style="color:var(--amber);">60</span>
+              </div>
+            </td>
+            <td style="font-family:'DM Mono',monospace;font-size:12px;">¥1.8M</td>
+            <td style="font-size:11px;color:var(--muted2);">田中</td>
+            <td>
+              <select class="status-sel s-wip" onchange="changeStatus(this)">
+                <option>未対応</option>
+                <option selected>対応中</option>
+                <option>完了</option>
+              </select>
+            </td>
+            <td>
+              <div class="action-btns">
+                <a href="prototype-report.html"><div class="icon-btn" title="レポート生成">📄</div></a>
+                <div class="icon-btn" title="詳細を見る">→</div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="client-cell">
+                <div class="client-cell-name">ソニーネットワーク</div>
+                <div class="client-cell-industry">IT/EC</div>
+              </div>
+            </td>
+            <td><span class="days-chip d-amber">残 74日</span></td>
+            <td>
+              <div class="score-bar-wrap">
+                <div class="score-bar"><div class="score-bar-fill" style="width:40%;background:var(--amber)"></div></div>
+                <span class="score-num" style="color:var(--amber);">40</span>
+              </div>
+            </td>
+            <td style="font-family:'DM Mono',monospace;font-size:12px;">¥2.4M</td>
+            <td style="font-size:11px;color:var(--muted2);">鈴木</td>
+            <td>
+              <select class="status-sel s-undone" onchange="changeStatus(this)">
+                <option selected>未対応</option>
+                <option>対応中</option>
+                <option>完了</option>
+              </select>
+            </td>
+            <td>
+              <div class="action-btns">
+                <a href="prototype-report.html"><div class="icon-btn" title="レポート生成">📄</div></a>
+                <div class="icon-btn" title="詳細を見る">→</div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="client-cell">
+                <div class="client-cell-name">富国生命保険</div>
+                <div class="client-cell-industry">金融 / 保険</div>
+              </div>
+            </td>
+            <td><span class="days-chip d-blue">残 201日</span></td>
+            <td>
+              <div class="score-bar-wrap">
+                <div class="score-bar"><div class="score-bar-fill" style="width:20%;background:var(--green)"></div></div>
+                <span class="score-num" style="color:var(--green);">20</span>
+              </div>
+            </td>
+            <td style="font-family:'DM Mono',monospace;font-size:12px;">¥2.0M</td>
+            <td style="font-size:11px;color:var(--muted2);">佐藤</td>
+            <td>
+              <select class="status-sel s-done" onchange="changeStatus(this)">
+                <option>未対応</option>
+                <option>対応中</option>
+                <option selected>完了</option>
+              </select>
+            </td>
+            <td>
+              <div class="action-btns">
+                <a href="prototype-report.html"><div class="icon-btn" title="レポート生成">📄</div></a>
+                <div class="icon-btn" title="詳細を見る">→</div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- bottom panels -->
+    <div class="bottom-row">
+      <!-- 更新成功率グラフ -->
+      <div class="panel">
+        <div class="panel-header">
+          月次 更新成功率
+          <span class="panel-sub">直近6ヶ月</span>
+        </div>
+        <div class="panel-body">
+          <div class="month-bar-row">
+            <div class="month-label">10月</div>
+            <div class="month-bar-track"><div class="month-bar-fill" style="width:75%"></div></div>
+            <div class="month-pct" style="color:var(--green);">75%</div>
+          </div>
+          <div class="month-bar-row">
+            <div class="month-label">11月</div>
+            <div class="month-bar-track"><div class="month-bar-fill" style="width:80%"></div></div>
+            <div class="month-pct" style="color:var(--green);">80%</div>
+          </div>
+          <div class="month-bar-row">
+            <div class="month-label">12月</div>
+            <div class="month-bar-track"><div class="month-bar-fill partial" style="width:67%"></div></div>
+            <div class="month-pct" style="color:var(--amber);">67%</div>
+          </div>
+          <div class="month-bar-row">
+            <div class="month-label">1月</div>
+            <div class="month-bar-track"><div class="month-bar-fill" style="width:88%"></div></div>
+            <div class="month-pct" style="color:var(--green);">88%</div>
+          </div>
+          <div class="month-bar-row">
+            <div class="month-label">2月</div>
+            <div class="month-bar-track"><div class="month-bar-fill" style="width:83%"></div></div>
+            <div class="month-pct" style="color:var(--green);">83%</div>
+          </div>
+          <div class="month-bar-row">
+            <div class="month-label">3月</div>
+            <div class="month-bar-track"><div class="month-bar-fill partial" style="width:33%"></div></div>
+            <div class="month-pct" style="color:var(--amber);">33%（途中）</div>
+          </div>
+          <div style="margin-top:12px;padding:10px 12px;background:var(--surface2);border-radius:6px;border:1px solid var(--border);font-size:11px;color:var(--muted2);line-height:1.6;">
+            12月は担当者変更が重なり下落。1月以降の改善は早期アラート対応が要因と推定。
+          </div>
+        </div>
+      </div>
+
+      <!-- 今後の更新予定 -->
+      <div class="panel">
+        <div class="panel-header">
+          今後90日の更新予定
+          <span class="panel-sub">合計 ¥18.6M</span>
+        </div>
+        <div class="panel-body">
+          <div class="upcoming-item">
+            <div class="upcoming-dot" style="background:var(--red)"></div>
+            <div class="upcoming-name">NTT東日本</div>
+            <div class="upcoming-date">3/17</div>
+            <div class="upcoming-amt">¥2.6M</div>
+          </div>
+          <div class="upcoming-item">
+            <div class="upcoming-dot" style="background:var(--red)"></div>
+            <div class="upcoming-name">SBI証券</div>
+            <div class="upcoming-date">3/24</div>
+            <div class="upcoming-amt">¥1.6M</div>
+          </div>
+          <div class="upcoming-item">
+            <div class="upcoming-dot" style="background:var(--red)"></div>
+            <div class="upcoming-name">三菱UFJ</div>
+            <div class="upcoming-date">4/1</div>
+            <div class="upcoming-amt">¥3.2M</div>
+          </div>
+          <div class="upcoming-item">
+            <div class="upcoming-dot" style="background:var(--amber)"></div>
+            <div class="upcoming-name">野村不動産</div>
+            <div class="upcoming-date">5/3</div>
+            <div class="upcoming-amt">¥1.8M</div>
+          </div>
+          <div class="upcoming-item">
+            <div class="upcoming-dot" style="background:var(--amber)"></div>
+            <div class="upcoming-name">ソニーネットワーク</div>
+            <div class="upcoming-date">5/15</div>
+            <div class="upcoming-amt">¥2.4M</div>
+          </div>
+          <div class="upcoming-item">
+            <div class="upcoming-dot" style="background:var(--blue)"></div>
+            <div class="upcoming-name">第一生命</div>
+            <div class="upcoming-date">5/29</div>
+            <div class="upcoming-amt">¥2.8M</div>
+          </div>
+          <div style="margin-top:12px;display:flex;justify-content:space-between;font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;padding-top:10px;border-top:1px solid var(--border);">
+            <span>● 要対応</span><span style="color:var(--amber);">● 要注意</span><span style="color:var(--blue);">● 安定</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+function fc(el){
+  document.querySelectorAll('.f-chip').forEach(c=>{c.classList.remove('active','red-active');});
+  if(el.textContent.includes('要対応')) el.classList.add('red-active');
+  else el.classList.add('active');
+}
+function changeStatus(sel){
+  sel.className = 'status-sel';
+  if(sel.value==='未対応') sel.classList.add('s-undone');
+  else if(sel.value==='対応中') sel.classList.add('s-wip');
+  else sel.classList.add('s-done');
+}
+</script>
+</body>
+</html>

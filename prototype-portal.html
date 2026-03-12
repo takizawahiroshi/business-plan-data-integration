@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DI CRM — クライアントポータル</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+JP:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="_common.css">
+
+<style>
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:13px;min-height:100vh;}
+
+/* ── portal header（社内ツールより落ち着いたトーン） ── */
+.portal-header{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:0 40px;
+  display:flex;align-items:center;justify-content:space-between;
+  height:56px;
+  position:sticky;top:0;z-index:50;
+}
+.portal-logo{display:flex;align-items:center;gap:10px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;letter-spacing:0.02em;}
+.portal-nav{display:flex;gap:0;}
+.pnav-item{padding:0 18px;height:56px;display:flex;align-items:center;font-size:12px;color:var(--muted2);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s;}
+.pnav-item:hover{color:var(--text);}
+.pnav-item.active{color:var(--blue);border-bottom-color:var(--blue);}
+.portal-user{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted2);}
+.client-badge{
+  background:var(--blue-dim);border:1px solid var(--blue-border);
+  color:var(--blue);font-size:10px;font-family:'DM Mono',monospace;
+  padding:3px 10px;border-radius:4px;
+}
+.readonly-notice{
+  font-size:9px;font-family:'DM Mono',monospace;
+  background:rgba(255,255,255,0.04);border:1px solid var(--border2);
+  color:var(--muted2);padding:2px 8px;border-radius:3px;
+}
+
+/* ── page ── */
+.page{max-width:960px;margin:0 auto;padding:32px 40px;}
+
+.page-header{margin-bottom:28px;}
+.page-greeting{font-size:11px;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:6px;}
+.page-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.01em;}
+.page-meta{font-size:11px;color:var(--muted2);margin-top:6px;}
+
+/* summary KPI */
+.summary-strip{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:1px;background:var(--border);
+  border:1px solid var(--border);border-radius:10px;overflow:hidden;
+  margin-bottom:28px;
+}
+.summary-item{background:var(--surface);padding:18px 20px;}
+.summary-label{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;}
+.summary-val{font-family:'Syne',sans-serif;font-size:24px;font-weight:700;}
+.summary-sub{font-size:10px;margin-top:4px;}
+.summary-sub.up{color:var(--green);}
+.summary-sub.down{color:var(--red);}
+.summary-sub.neutral{color:var(--muted2);}
+
+/* report list */
+.section-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;}
+.section-title-sub{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;font-weight:400;}
+.report-list{display:flex;flex-direction:column;gap:8px;margin-bottom:28px;}
+.report-item{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:16px 18px;display:flex;align-items:center;gap:16px;
+  cursor:pointer;transition:all 0.15s;
+  text-decoration:none;color:inherit;
+}
+.report-item:hover{border-color:var(--border2);}
+.report-item.unread{border-left:3px solid var(--blue);}
+.ri-icon{font-size:22px;flex-shrink:0;}
+.ri-body{flex:1;}
+.ri-title{font-size:13px;font-weight:500;margin-bottom:3px;}
+.ri-meta{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;display:flex;gap:10px;}
+.ri-badge{font-size:9px;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:3px;}
+.ri-badge.new{background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue-border);}
+.ri-badge.read{background:rgba(255,255,255,0.04);color:var(--muted2);}
+.ri-download{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted2);padding:6px 12px;border-radius:6px;border:1px solid var(--border2);transition:all 0.15s;}
+.ri-download:hover{color:var(--text);border-color:var(--border2);}
+
+/* KPI detail panel */
+.kpi-detail{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:28px;}
+.kd-header{padding:14px 18px;border-bottom:1px solid var(--border);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;display:flex;justify-content:space-between;}
+.kd-period{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;font-weight:400;}
+.kd-body{padding:18px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+.kd-metric{border:1px solid var(--border);border-radius:8px;padding:14px 16px;background:var(--surface2);}
+.kd-label{font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;}
+.kd-val{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;}
+.kd-bar-wrap{margin-top:8px;height:5px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;}
+.kd-bar-fill{height:100%;border-radius:3px;}
+.kd-bar-label{display:flex;justify-content:space-between;font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;margin-top:4px;}
+
+/* contact block */
+.contact-block{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px 22px;display:flex;align-items:center;gap:16px;}
+.contact-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#3D8EF0,#9B6CF0);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;font-family:'Syne',sans-serif;flex-shrink:0;}
+.contact-info{flex:1;}
+.contact-name{font-size:13px;font-weight:500;}
+.contact-role{font-size:10px;color:var(--muted2);margin-top:2px;}
+.contact-btns{display:flex;gap:8px;}
+.contact-btn{padding:7px 14px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid;transition:all 0.15s;font-family:'Noto Sans JP',sans-serif;}
+.contact-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;}
+.contact-btn.primary:hover{opacity:0.85;}
+.contact-btn.ghost{background:transparent;border-color:var(--border2);color:var(--muted2);}
+.contact-btn.ghost:hover{color:var(--text);}
+
+/* restrict notice */
+.restrict-bar{
+  background:rgba(255,255,255,0.02);border:1px solid var(--border);
+  border-radius:8px;padding:10px 14px;
+  font-size:11px;color:var(--muted2);
+  display:flex;align-items:center;gap:8px;margin-bottom:16px;
+}
+</style>
+</head>
+<body>
+
+<header class="portal-header">
+  <div class="portal-logo">
+    <div class="logo-mark">DI</div>
+    Digital Identity — クライアントポータル
+  </div>
+  <nav class="portal-nav">
+    <div class="pnav-item active">レポート</div>
+    <div class="pnav-item">KPI詳細</div>
+    <div class="pnav-item">担当者へ連絡</div>
+  </nav>
+  <div class="portal-user">
+    <span class="client-badge">三菱UFJフィナンシャル・グループ</span>
+    <span class="readonly-notice">閲覧専用</span>
+    <span style="font-size:11px;">山本 様</span>
+  </div>
+</header>
+
+<div class="page">
+
+  <div class="page-header">
+    <div class="page-greeting">こんにちは、山本様。</div>
+    <div class="page-title">三菱UFJフィナンシャル・グループ 様</div>
+    <div class="page-meta">担当PM：佐藤 健一 ／ 契約期間：2023/04〜2026/04（更新交渉中）</div>
+  </div>
+
+  <!-- summary -->
+  <div class="summary-strip">
+    <div class="summary-item">
+      <div class="summary-label">SEO指名流入（2月）</div>
+      <div class="summary-val">42,180</div>
+      <div class="summary-sub up">↑ +18% 前月比</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-label">KPI達成率（2月）</div>
+      <div class="summary-val" style="color:var(--red);">68%</div>
+      <div class="summary-sub down">↓ -12pt 前月比 ／ 目標 100%</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-label">1位獲得キーワード数</div>
+      <div class="summary-val">134</div>
+      <div class="summary-sub up">↑ +11 前月比</div>
+    </div>
+  </div>
+
+  <!-- restrict notice -->
+  <div class="restrict-bar">
+    🔒 このポータルはレポートの閲覧と担当者への連絡のみご利用いただけます。詳細な案件情報・内部データは含まれておりません。
+  </div>
+
+  <!-- Reports -->
+  <div class="section-title">
+    月次レポート
+    <span class="section-title-sub">最新6ヶ月</span>
+  </div>
+  <div class="report-list">
+    <div class="report-item unread">
+      <div class="ri-icon">📊</div>
+      <div class="ri-body">
+        <div class="ri-title">2026年2月 月次SEOレポート</div>
+        <div class="ri-meta">
+          <span>2026/03/03 送付</span>
+          <span>作成：佐藤 健一</span>
+          <span>28ページ</span>
+        </div>
+      </div>
+      <span class="ri-badge new">NEW</span>
+      <div class="ri-download">📄 PDF</div>
+    </div>
+    <div class="report-item">
+      <div class="ri-icon">📊</div>
+      <div class="ri-body">
+        <div class="ri-title">2026年1月 月次SEOレポート</div>
+        <div class="ri-meta">
+          <span>2026/02/04 送付</span>
+          <span>作成：佐藤 健一</span>
+          <span>28ページ</span>
+        </div>
+      </div>
+      <span class="ri-badge read">既読</span>
+      <div class="ri-download">📄 PDF</div>
+    </div>
+    <div class="report-item">
+      <div class="ri-icon">📊</div>
+      <div class="ri-body">
+        <div class="ri-title">2025年12月 月次SEOレポート ＋ 年次総括</div>
+        <div class="ri-meta">
+          <span>2026/01/07 送付</span>
+          <span>作成：山田・佐藤</span>
+          <span>44ページ</span>
+        </div>
+      </div>
+      <span class="ri-badge read">既読</span>
+      <div class="ri-download">📄 PDF</div>
+    </div>
+    <div class="report-item">
+      <div class="ri-icon">📈</div>
+      <div class="ri-body">
+        <div class="ri-title">2025年 Q4 四半期レビュー資料</div>
+        <div class="ri-meta">
+          <span>2026/01/20 MTG資料</span>
+          <span>作成：山田 拓也</span>
+          <span>16ページ</span>
+        </div>
+      </div>
+      <span class="ri-badge read">既読</span>
+      <div class="ri-download">📄 PDF</div>
+    </div>
+  </div>
+
+  <!-- KPI detail -->
+  <div class="section-title">直近のKPI推移</div>
+  <div class="kpi-detail">
+    <div class="kd-header">
+      2月実績サマリー
+      <span class="kd-period">対象期間：2026/02/01〜02/28</span>
+    </div>
+    <div class="kd-body">
+      <div class="kd-metric">
+        <div class="kd-label">指名検索キーワード 1位獲得数</div>
+        <div class="kd-val">134語</div>
+        <div class="kd-bar-wrap"><div class="kd-bar-fill" style="width:89%;background:var(--green)"></div></div>
+        <div class="kd-bar-label"><span>0</span><span>目標 150語</span></div>
+      </div>
+      <div class="kd-metric">
+        <div class="kd-label">自然検索 総流入数</div>
+        <div class="kd-val">42,180</div>
+        <div class="kd-bar-wrap"><div class="kd-bar-fill" style="width:70%;background:var(--amber)"></div></div>
+        <div class="kd-bar-label"><span>0</span><span>目標 60,000</span></div>
+      </div>
+      <div class="kd-metric">
+        <div class="kd-label">コンバージョン数（問い合わせ）</div>
+        <div class="kd-val" style="color:var(--red);">312件</div>
+        <div class="kd-bar-wrap"><div class="kd-bar-fill" style="width:68%;background:var(--red)"></div></div>
+        <div class="kd-bar-label"><span>0</span><span style="color:var(--red);">目標 460件（達成率68%）</span></div>
+      </div>
+      <div class="kd-metric">
+        <div class="kd-label">ページ平均掲載順位</div>
+        <div class="kd-val">8.4位</div>
+        <div class="kd-bar-wrap"><div class="kd-bar-fill" style="width:78%;background:var(--blue)"></div></div>
+        <div class="kd-bar-label"><span>20位</span><span>目標 6位</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact -->
+  <div class="section-title">担当者への連絡</div>
+  <div class="contact-block">
+    <div class="contact-avatar">佐</div>
+    <div class="contact-info">
+      <div class="contact-name">佐藤 健一（シニアPM）</div>
+      <div class="contact-role">金融業担当 ／ 平日 10:00〜18:00 対応</div>
+    </div>
+    <div class="contact-btns">
+      <button class="contact-btn ghost">📧 メール</button>
+      <button class="contact-btn primary">💬 メッセージを送る</button>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

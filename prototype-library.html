@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DI CRM — 提案書・資料ライブラリ</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+JP:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="_common.css">
+
+<style>
+/* body layout: filter + grid + detail */
+.body-area{display:flex;flex:1;overflow:hidden;}
+
+/* left filter panel */
+.filter-panel{
+  width:180px;flex-shrink:0;
+  border-right:1px solid var(--border);
+  padding:16px 12px;overflow-y:auto;
+}
+.filter-section-title{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;padding:0 4px;}
+.filter-option{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 8px;border-radius:6px;
+  font-size:12px;color:var(--muted2);
+  cursor:pointer;transition:all 0.1s;margin-bottom:2px;
+}
+.filter-option:hover{background:var(--surface2);color:var(--text);}
+.filter-option.active{background:var(--blue-dim);color:var(--blue);}
+.filter-option .count{margin-left:auto;font-size:9px;font-family:'DM Mono',monospace;color:var(--muted);}
+.filter-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.filter-sep{height:1px;background:var(--border);margin:12px 0;}
+
+/* center: search + grid */
+.center-area{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.search-bar{
+  padding:12px 16px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+  background:var(--surface);flex-shrink:0;
+}
+.search-input-wrap{flex:1;display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;padding:0 12px;}
+.search-input-wrap input{flex:1;background:none;border:none;color:var(--text);font-size:12px;padding:8px 0;font-family:'Noto Sans JP',sans-serif;}
+.search-input-wrap input:focus{outline:none;}
+.search-input-wrap input::placeholder{color:var(--muted);}
+.sort-sel{background:var(--surface2);border:1px solid var(--border2);color:var(--muted2);font-size:11px;border-radius:6px;padding:6px 10px;font-family:'Noto Sans JP',sans-serif;cursor:pointer;}
+.result-count{font-size:11px;color:var(--muted2);font-family:'DM Mono',monospace;white-space:nowrap;}
+
+.card-grid{padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;overflow-y:auto;flex:1;}
+
+/* library card */
+.lib-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:9px;
+  padding:14px;cursor:pointer;transition:all 0.15s;
+  display:flex;flex-direction:column;
+}
+.lib-card:hover{border-color:var(--border2);transform:translateY(-1px);}
+.lib-card.selected{border-color:var(--blue-border);background:rgba(61,142,240,0.04);}
+.lib-card-icon{font-size:24px;margin-bottom:10px;}
+.lib-card-title{font-size:12px;font-weight:500;line-height:1.4;margin-bottom:6px;}
+.lib-card-tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;}
+.lib-tag{font-size:9px;padding:2px 6px;border-radius:3px;font-family:'DM Mono',monospace;}
+.lib-tag.industry{background:var(--surface3);color:var(--muted2);}
+.lib-tag.service{background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue-border);}
+.lib-tag.award{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(240,169,61,0.2);}
+.lib-card-meta{margin-top:auto;display:flex;justify-content:space-between;font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;padding-top:8px;border-top:1px solid rgba(255,255,255,0.04);}
+.use-count{display:flex;align-items:center;gap:3px;}
+
+/* detail panel */
+.detail-panel{
+  width:300px;flex-shrink:0;
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+.detail-header{
+  padding:16px;border-bottom:1px solid var(--border);
+  background:var(--surface);flex-shrink:0;
+}
+.detail-icon{font-size:32px;margin-bottom:10px;}
+.detail-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:6px;line-height:1.3;}
+.detail-tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;}
+.detail-meta{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;}
+.detail-body{padding:16px;overflow-y:auto;flex:1;}
+.detail-section{margin-bottom:16px;}
+.detail-section-title{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:8px;}
+.detail-desc{font-size:11px;color:var(--muted2);line-height:1.7;}
+.detail-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:11px;}
+.detail-row:last-child{border:none;}
+.detail-row-label{color:var(--muted2);}
+.detail-row-val{font-family:'DM Mono',monospace;}
+.use-history-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:11px;}
+.use-history-item:last-child{border:none;}
+.use-hist-client{flex:1;color:var(--text);}
+.use-hist-date{font-size:9px;color:var(--muted2);font-family:'DM Mono',monospace;}
+.use-hist-result{font-size:9px;font-family:'DM Mono',monospace;}
+.detail-footer{padding:12px 16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="logo-mark">DI</div>DI CRM</div>
+  <div class="sidebar-section">Main</div>
+  <a href="prototype-dashboard.html" class="nav-item"><span class="nav-icon">▦</span> ダッシュボード</a>
+  <a href="prototype-projects.html" class="nav-item"><span class="nav-icon">◈</span> 案件管理</a>
+  <a href="prototype-clients.html" class="nav-item"><span class="nav-icon">◉</span> クライアント</a>
+  <div class="sidebar-section">Reports</div>
+  <a href="prototype-report.html" class="nav-item"><span class="nav-icon">⊞</span> レポート生成</a>
+  <a href="prototype-library.html" class="nav-item active"><span class="nav-icon">⊟</span> 提案書・資料</a>
+  <div class="sidebar-section">Analysis</div>
+  <a href="prototype-pipeline.html" class="nav-item"><span class="nav-icon">📈</span> パイプライン分析</a>
+  <a href="prototype-team.html" class="nav-item"><span class="nav-icon">👥</span> 工数・稼働</a>
+  <div class="sidebar-section">Admin</div>
+  <a href="prototype-alerts.html" class="nav-item"><span class="nav-icon">🔔</span> 更新アラート</a>
+  <a href="prototype-index.html" class="nav-item"><span class="nav-icon">⊛</span> インデックス</a>
+  <div class="sidebar-bottom">
+    <div class="user-chip">
+      <div class="user-avatar">山</div>
+      <div><div class="user-name">山田 拓也</div><div class="user-role">営業マネージャー</div></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title">提案書・資料ライブラリ</div>
+    <div class="topbar-right">
+      <button class="btn btn-ghost">🔗 Drive同期</button>
+      <button class="btn btn-primary">＋ 資料を追加</button>
+    </div>
+  </div>
+
+  <div class="body-area">
+
+    <!-- left filter -->
+    <div class="filter-panel">
+      <div class="filter-section-title">業界</div>
+      <div class="filter-option active" onclick="fo(this)">
+        <div class="filter-dot" style="background:var(--blue)"></div>すべて<span class="count">38</span>
+      </div>
+      <div class="filter-option" onclick="fo(this)">
+        <div class="filter-dot" style="background:#4A9EF0"></div>金融<span class="count">14</span>
+      </div>
+      <div class="filter-option" onclick="fo(this)">
+        <div class="filter-dot" style="background:#2ECC8A"></div>不動産<span class="count">9</span>
+      </div>
+      <div class="filter-option" onclick="fo(this)">
+        <div class="filter-dot" style="background:#F0A93D"></div>IT/EC<span class="count">8</span>
+      </div>
+      <div class="filter-option" onclick="fo(this)">
+        <div class="filter-dot" style="background:#9B6CF0"></div>広告<span class="count">4</span>
+      </div>
+      <div class="filter-option" onclick="fo(this)">
+        <div class="filter-dot" style="background:#E85C5C"></div>インフラ<span class="count">3</span>
+      </div>
+      <div class="filter-sep"></div>
+      <div class="filter-section-title">サービス</div>
+      <div class="filter-option" onclick="fo(this)">📈 SEO<span class="count">16</span></div>
+      <div class="filter-option" onclick="fo(this)">📣 デジタル広告<span class="count">11</span></div>
+      <div class="filter-option" onclick="fo(this)">🖼 制作・LPO<span class="count">7</span></div>
+      <div class="filter-option" onclick="fo(this)">📱 SNS・PR<span class="count">4</span></div>
+      <div class="filter-sep"></div>
+      <div class="filter-section-title">種別</div>
+      <div class="filter-option" onclick="fo(this)">📄 提案書<span class="count">18</span></div>
+      <div class="filter-option" onclick="fo(this)">📊 事例資料<span class="count">12</span></div>
+      <div class="filter-option" onclick="fo(this)">🔄 更新用<span class="count">8</span></div>
+    </div>
+
+    <!-- center grid -->
+    <div class="center-area">
+      <div class="search-bar">
+        <div class="search-input-wrap">
+          <span style="color:var(--muted);font-size:14px;">🔍</span>
+          <input type="text" placeholder="資料名・キーワードで検索…">
+        </div>
+        <select class="sort-sel">
+          <option>使用回数順</option>
+          <option>更新日順</option>
+          <option>名前順</option>
+        </select>
+        <div class="result-count">38件</div>
+      </div>
+
+      <div class="card-grid">
+
+        <div class="lib-card selected" onclick="selectCard(this)">
+          <div class="lib-card-icon">📈</div>
+          <div class="lib-card-title">金融業向け SEO提案書（標準）</div>
+          <div class="lib-card-tags">
+            <span class="lib-tag industry">金融</span>
+            <span class="lib-tag service">SEO</span>
+            <span class="lib-tag award">使用率高</span>
+          </div>
+          <div class="lib-card-meta">
+            <span class="use-count">🔄 24回使用</span>
+            <span>2/18更新</span>
+          </div>
+        </div>
+
+        <div class="lib-card" onclick="selectCard(this)">
+          <div class="lib-card-icon">🔄</div>
+          <div class="lib-card-title">契約更新提案テンプレート（金融）</div>
+          <div class="lib-card-tags">
+            <span class="lib-tag industry">金融</span>
+            <span class="lib-tag service">更新</span>
+          </div>
+          <div class="lib-card-meta">
+            <span class="use-count">🔄 18回使用</span>
+            <span>1/30更新</span>
+          </div>
+        </div>
+
+        <div class="lib-card" onclick="selectCard(this)">
+          <div class="lib-card-icon">📣</div>
+          <div class="lib-card-title">不動産向け 広告運用提案書</div>
+          <div class="lib-card-tags">
+            <span class="lib-tag industry">不動産</span>
+            <span class="lib-tag service">広告</span>
+          </div>
+          <div class="lib-card-meta">
+            <span class="use-count">🔄 15回使用</span>
+            <span>2/5更新</span>
+          </div>
+        </div>
+
+        <div class="lib-card" onclick="selectCard(this)">
+          <div class="lib-card-icon">📊</div>
+          <div class="lib-card-title">SEO成果事例集 vol.3</div>
+          <div class="lib-card-tags">
+            <span class="lib-tag industry">金融</span>
+            <span class="lib-tag industry">不動産</span>
+            <span class="lib-tag service">SEO</span>
+          </div>
+          <div class="lib-card-meta">
+            <span class="use-count">🔄 12回使用</span>
+            <span>1/10更新</span>
+          </div>
+        </div>
+
+        <div class="lib-card" onclick="selectCard(this)">
+          <div class="lib-card-icon">🖼</div>
+          <div class="lib-card-title">LPO改善提案書（金融・CV特化）</div>
+          <div class="lib-card-tags">
+            <span class="lib-tag industry">金融</span>
+            <span class="lib-tag service">LPO</span>
+          </div>
+          <div class="lib-card-meta">
+            <span class="use-count">🔄 10回使用</span>
+            <span>12/20更新</span>
+          </div>
+        </div>
+
+        <div class="lib-card" onclick="selectCard(this)">
+          <div class="lib-card-icon">📱</div>
+          <div class="lib-card-title">IT・EC向け SNS運用提案書</div>
+          <div class="lib-card-tags">
+            <span class="lib-tag industry">IT/EC</span>
+            <span class="lib-tag service">SNS</span>
+          </div>
+          <div class="lib-card-meta">
+            <span class="use-count">🔄 8回使用</span>
+            <span>2/1更新</span>
+          </div>
+        </div>
+
+        <div class="lib-card" onclick="selectCard(this)">
+          <div class="lib-card-icon">🔄</div>
+          <div class="lib-card-title">年間契約更新提案書（不動産）</div>
+          <div class="lib-card-tags">
+            <span class="lib-tag industry">不動産</span>
+            <span class="lib-tag service">更新</span>
+            <span class="lib-tag award">実績あり</span>
+          </div>
+          <div class="lib-card-meta">
+            <span class="use-count">🔄 7回使用</span>
+            <span>1/25更新</span>
+          </div>
+        </div>
+
+        <div class="lib-card" onclick="selectCard(this)">
+          <div class="lib-card-icon">📈</div>
+          <div class="lib-card-title">インフラ業向け コンテンツSEO提案</div>
+          <div class="lib-card-tags">
+            <span class="lib-tag industry">インフラ</span>
+            <span class="lib-tag service">SEO</span>
+          </div>
+          <div class="lib-card-meta">
+            <span class="use-count">🔄 5回使用</span>
+            <span>2/10更新</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- detail panel -->
+    <div class="detail-panel">
+      <div class="detail-header">
+        <div class="detail-icon">📈</div>
+        <div class="detail-title">金融業向け SEO提案書（標準）</div>
+        <div class="detail-tags">
+          <span class="lib-tag industry">金融</span>
+          <span class="lib-tag service">SEO</span>
+          <span class="lib-tag award">使用率高</span>
+        </div>
+        <div class="detail-meta">最終更新 2026/02/18 ・ 佐藤 健一</div>
+      </div>
+
+      <div class="detail-body">
+        <div class="detail-section">
+          <div class="detail-section-title">概要</div>
+          <div class="detail-desc">
+            金融業クライアントへのSEO戦略提案に使う標準テンプレートです。コンテンツ戦略・テクニカルSEO・月次KPI設計の3部構成。保険・銀行・証券業態に対応しており、カスタマイズ箇所はハイライトで明示しています。
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">詳細</div>
+          <div class="detail-row"><span class="detail-row-label">ファイル形式</span><span class="detail-row-val">PowerPoint / PDF</span></div>
+          <div class="detail-row"><span class="detail-row-label">ページ数</span><span class="detail-row-val">28ページ</span></div>
+          <div class="detail-row"><span class="detail-row-label">使用回数</span><span class="detail-row-val" style="color:var(--amber);">24回</span></div>
+          <div class="detail-row"><span class="detail-row-label">受注率（参考）</span><span class="detail-row-val" style="color:var(--green);">58%</span></div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">使用履歴</div>
+          <div class="use-history-item">
+            <div class="use-hist-client">三菱UFJ</div>
+            <div class="use-hist-date">2/10</div>
+            <div class="use-hist-result" style="color:var(--amber);">更新交渉中</div>
+          </div>
+          <div class="use-history-item">
+            <div class="use-hist-client">富国生命</div>
+            <div class="use-hist-date">1/20</div>
+            <div class="use-hist-result" style="color:var(--green);">受注</div>
+          </div>
+          <div class="use-history-item">
+            <div class="use-hist-client">第一生命</div>
+            <div class="use-hist-date">1/8</div>
+            <div class="use-hist-result" style="color:var(--green);">受注</div>
+          </div>
+          <div class="use-history-item">
+            <div class="use-hist-client">SBI証券</div>
+            <div class="use-hist-date">12/14</div>
+            <div class="use-hist-result" style="color:var(--red);">失注</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-footer">
+        <a href="prototype-report.html">
+          <button class="btn btn-primary" style="width:100%;justify-content:center;">
+            📄 この資料でレポートを作成
+          </button>
+        </a>
+        <button class="btn btn-ghost" style="width:100%;justify-content:center;">
+          📥 ダウンロード
+        </button>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+function fo(el){
+  el.closest('.filter-panel').querySelectorAll('.filter-option').forEach(o=>o.classList.remove('active'));
+  el.classList.add('active');
+}
+function selectCard(el){
+  document.querySelectorAll('.lib-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+</script>
+</body>
+</html>
